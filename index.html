@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>西游八十一难塔防</title>
+<meta name="claude:search" content="以《西游记》九九八十一难为关卡的塔防游戏。玩家在妖怪行进路线两侧安放金箍棒、芭蕉扇、紫金葫芦等九种法宝，击杀妖怪赚取金币，沿伤害与射速两条路径升级，逐波抵御并击败每关最后出场的妖王。敦煌壁画配色，棋子式画风，支持横屏与竖屏。又名：西游记塔防、Journey to the West tower defense。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button id="btnBook" class="btn ghost" type="button" title="打开难簿，选择关卡">难簿</button>
+    <h1 id="lvTitle"><span id="lvNo">第一难</span><span id="lvName">金蝉遭贬</span></h1>
+    <div class="stats">
+      <div class="stat lives" title="剩余生命"><span class="lbl">生命</span><b id="vLives">20</b></div>
+      <div class="stat gold" title="当前金币"><span class="lbl">金币</span><b id="vGold">0</b></div>
+      <div class="stat wave" title="波次进度"><span class="lbl">波次</span><b id="vWave">0/5</b>
+        <span class="bar" aria-hidden="true"><i id="waveBar"></i></span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <button id="btnSpeed" class="btn ghost" type="button" title="切换游戏速度">1×</button>
+      <button id="btnPause" class="btn ghost" type="button" title="暂停或继续（空格）">暂停</button>
+      <button id="btnSound" class="btn ghost" type="button" title="开关音效">音效 开</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv" aria-label="战场"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer id="dock">
+    <div class="waveRow">
+      <button id="btnWave" class="btn primary" type="button">放妖出洞</button>
+      <div id="wavePreview" class="preview"></div>
+      <div class="skills">
+        <button id="skDing" class="btn skill" type="button" data-skill="ding" title="定身法：全场妖怪定身三秒（Q）"><span>定身法</span><i></i></button>
+        <button id="skHao" class="btn skill" type="button" data-skill="hao" title="身外身法：拔一把毫毛，全场妖怪各挨一棒（W）"><span>身外身</span><i></i></button>
+      </div>
+    </div>
+    <div id="detail"></div>
+    <div id="shop" role="toolbar" aria-label="法宝"></div>
+  </footer>
+</div>
+
+<div id="book" class="overlay" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+  <div class="sheet bookSheet">
+    <div class="bookHead">
+      <span class="seal" aria-hidden="true">西游</span>
+      <div>
+        <h2 id="bookTitle">八十一难</h2>
+        <p class="sub">沿路安放法宝，护送唐僧西行。妖王压阵，最后出场。</p>
+      </div>
+      <button id="btnBookClose" class="btn ghost" type="button" hidden>继续当前关</button>
+    </div>
+    <div class="bookBody">
+      <div id="grid" class="grid" role="listbox" aria-label="八十一难"></div>
+      <div id="lvDetail" class="lvDetail"></div>
+    </div>
+    <div class="bookFoot">
+      <span id="bookProgress"></span>
+      <label class="check"><input type="checkbox" id="chkAll"> 解锁全部关卡</label>
+    </div>
+  </div>
+</div>
+
+<div id="end" class="overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden>
+  <div class="sheet endSheet">
+    <p id="endKicker" class="kicker"></p>
+    <h2 id="endTitle"></h2>
+    <div id="endStars" class="stars" aria-hidden="true"></div>
+    <p id="endText" class="endText"></p>
+    <dl id="endStats" class="endStats"></dl>
+    <div class="endBtns">
+      <button id="btnNext" class="btn primary" type="button">下一难</button>
+      <button id="btnRestart" class="btn" type="button">重新开始</button>
+      <button id="btnEndBook" class="btn ghost" type="button">返回难簿</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
