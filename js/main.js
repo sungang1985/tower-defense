@@ -609,7 +609,7 @@
       '<div class="lvHead"><h3>' + lv.name + '</h3>' + '<button class="btn primary" type="button" id="btnGo">' + (G && G.level === lv.no && G.state !== 'prep' && !G.over() ? '重新开战' : '开战') + '</button>' + '</div>' +
       '<p class="story">' + lv.story + '</p>' +
       '<div class="bossRow">' + pc(lv.glyph, '#dba843', 'bossPc') + '<div><div class="bn">妖王 · ' + lv.boss + '</div><div class="ab">' + ab.name + '：' + ab.desc + '</div></div></div>' +
-      '<div class="meta"><span>地貌 <b>' + th.name + '</b></span><span>波次 <b>' + SIM.waveCount(lv.no) + '</b></span><span>起始金币 <b>' + SIM.startGold(lv.no) + '</b></span><span>生命 <b>' + SIM.TUNE.lives + '</b></span></div>' +
+      '<div class="meta"><span>地貌 <b>' + th.name + '</b></span><span>波次 <b>' + SIM.waveCount(lv.no) + '</b></span><span>起始金币 <b>' + SIM.startGold(lv.no) + '</b></span><span>生命 <b>' + SIM.TUNE.lives + '</b></span><span>妖王闯关扣 <b>' + D.ENEMIES.boss.lives + '</b> 点</span></div>' +
       '<div class="foes" aria-label="出没妖怪">' + foes.map(function (k) { const d = D.ENEMIES[k]; return '<span title="' + d.name + (d.note ? '：' + d.note : '') + '">' + pc(d.glyph, d.color, 'foe') + '</span>'; }).join('') + '</div>';
     const done = Object.keys(store.stars).length;
     $('bookProgress').textContent = '已渡 ' + done + ' / 81 难' + (done ? '，共 ' + Object.keys(store.stars).reduce(function (s, k) { return s + store.stars[k]; }, 0) + ' 星' : '') + '。进度只保存在这台设备的浏览器里。';
