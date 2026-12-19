@@ -53,11 +53,12 @@ h1, h2, p, dl, dd { margin: 0; }
 #lvName { font-family: var(--font-display); font-size: 24px; line-height: 1; color: var(--gold); letter-spacing: .04em; }
 .stats { display: flex; gap: 8px; align-items: stretch; }
 .stat {
-  display: flex; align-items: baseline; gap: 6px; padding: 3px 10px;
+  display: flex; align-items: center; gap: 6px; padding: 3px 10px;
   border: 1px solid var(--line); border-radius: 4px; background: var(--ink);
   font-variant-numeric: tabular-nums; position: relative;
 }
 .stat .lbl { font-size: 12px; color: var(--muted); }
+.stat .ico { width: 18px; height: 18px; flex: 0 0 auto; }
 .stat b { font-size: 18px; font-weight: 700; min-width: 1.6em; text-align: right; }
 .stat.lives b { color: #f08a72; }
 .stat.gold b { color: var(--gold); }
@@ -79,7 +80,7 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 #cv { display: block; border-radius: 3px; box-shadow: 0 0 0 2px #6d5535, 0 0 0 5px #1d1611, 0 0 0 6px #6d5535, 0 10px 30px rgba(0,0,0,.6); cursor: pointer; touch-action: none; }
 #toast {
-  position: absolute; left: 50%; top: 18px; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 17%; transform: translateX(-50%);
   max-width: calc(100% - 48px); padding: 6px 16px; border-radius: 3px;
   background: rgba(21,17,14,.9); border: 1px solid var(--gold); color: var(--text);
   font-family: var(--font-display); font-size: 20px; letter-spacing: .06em; text-align: center;
@@ -94,7 +95,8 @@ h1, h2, p, dl, dd { margin: 0; }
 #btnWave { min-width: 148px; }
 .preview { display: flex; align-items: center; gap: 6px; flex: 1 1 120px; min-width: 0; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; color: var(--text); }
-.chip .pc { width: 20px; height: 20px; font-size: 13px; }
+.chip .pic { width: 28px; height: 28px; margin: -4px -1px -4px 0; }
+.chip .pic.bossPic { width: 34px; height: 34px; margin: -7px -1px -7px 0; }
 .skills { display: flex; gap: 6px; margin-left: auto; }
 .btn.skill { position: relative; overflow: hidden; border-color: #7a6331; color: var(--gold); padding: 6px 10px; }
 .btn.skill i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--gold); }
@@ -118,26 +120,31 @@ h1, h2, p, dl, dd { margin: 0; }
 
 #shop { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: thin; }
 .card {
-  flex: 0 0 auto; width: 78px; padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; color: var(--text);
+  flex: 0 0 auto; width: 80px; padding: 3px 4px 5px; display: flex; flex-direction: column; align-items: center; gap: 0;
+  background: linear-gradient(#34291f, var(--panel-2) 60%); border: 1px solid var(--line); border-radius: 5px; color: var(--text);
   font: inherit; font-size: 12px; cursor: pointer; position: relative;
 }
-.card .cost { color: var(--gold); font-variant-numeric: tabular-nums; font-weight: 700; }
+.card .pic { width: 52px; height: 52px; margin-bottom: -2px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); transition: transform .12s; }
+.card:hover:not(.poor) .pic, .card.sel .pic { transform: translateY(-2px) scale(1.06); }
+.card .nm { line-height: 1.25; }
+.card .cost { color: var(--gold); font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.25; display: inline-flex; align-items: center; gap: 3px; }
+.card .cost::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #f0c85a; box-shadow: inset 0 0 0 2px #b0812a, 0 0 0 1px #1b120c; }
 .card .key { position: absolute; left: 4px; top: 2px; font-size: 10px; color: var(--muted); }
-.card.poor { opacity: .5; }
+.card.poor { opacity: .55; }
+.card.poor .pic { filter: grayscale(.8) brightness(.8); }
 .card.poor .cost { color: #c27a6a; }
 .card.sel { border-color: var(--gold); background: #3a2e1f; box-shadow: inset 0 0 0 1px var(--gold); }
 .card:hover { border-color: #8a7350; }
 
-/* 棋子 */
-.pc {
-  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-size: 22px; line-height: 1; color: #2b1d14;
-  background: linear-gradient(#f6ecd6, #d6c6a3); border: 2px solid var(--pc, #888); box-shadow: 0 2px 0 rgba(0,0,0,.5);
-  flex: 0 0 auto;
+/* 画像 */
+.pic { display: block; flex: 0 0 auto; }
+.medal {
+  flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #a8281b 0%, #5a140d 70%, #3a0d08 100%);
+  box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 4px #1b120c, 0 3px 10px rgba(0,0,0,.5);
 }
-.pc.foe { background: var(--pc, #555); color: #f1e6cf; border-color: rgba(255,255,255,.35); }
-.pc.bossPc { background: linear-gradient(#b3261a, #6e130d); color: #ffe9b8; border-color: var(--gold); }
+.medal.good { background: radial-gradient(circle at 50% 35%, #f3dc9a 0%, #c79a3c 70%, #8a6420 100%); }
+.medal .pic { width: 88px; height: 88px; margin-top: -10px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
 
 /* ---------- 弹层 ---------- */
 .overlay {
@@ -178,14 +185,15 @@ h1, h2, p, dl, dd { margin: 0; }
 .lvDetail .no { color: var(--muted); font-size: 13px; }
 .lvDetail h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.1; color: var(--text); }
 .lvDetail .story { font-family: var(--font-story); font-size: 15px; line-height: 1.7; color: #d9cdb6; }
-.bossRow { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--ink); }
-.bossRow .pc { width: 44px; height: 44px; font-size: 28px; }
+.bossRow { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--ink); }
 .bossRow .bn { font-size: 15px; font-weight: 700; color: #ffd9a0; }
 .bossRow .ab { font-size: 12.5px; color: var(--muted); }
 .meta { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .meta b { color: var(--text); font-weight: 600; }
-.foes { display: flex; gap: 6px; flex-wrap: wrap; }
-.foes .pc { width: 26px; height: 26px; font-size: 17px; }
+.foes { display: flex; gap: 2px 6px; flex-wrap: wrap; }
+.foes .foe { display: flex; flex-direction: column; align-items: center; width: 46px; }
+.foes .pic { width: 42px; height: 42px; }
+.foes i { font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.2; white-space: nowrap; }
 .lvHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lvDetail .btn.primary { padding: 9px 28px; font-size: 16px; }
 .bookFoot { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -194,6 +202,9 @@ h1, h2, p, dl, dd { margin: 0; }
 
 .endSheet { max-width: 460px; align-items: center; text-align: center; padding: 26px 24px; }
 .kicker { color: var(--muted); font-size: 13px; }
+#endArt { padding-top: 14px; }
+#endArt .medal { width: 104px; height: 104px; }
+#endArt .pic { width: 124px; height: 124px; margin-top: -16px; }
 #endTitle { font-family: var(--font-display); font-weight: 400; font-size: 54px; line-height: 1.05; letter-spacing: .08em; text-wrap: balance; }
 .endSheet.win #endTitle { color: var(--gold); }
 .endSheet.lose #endTitle { color: #f08a72; }
@@ -210,6 +221,16 @@ h1, h2, p, dl, dd { margin: 0; }
   #hud { padding: 6px 16px; gap: 4px 8px; }
   #lvName { font-size: 21px; }
   .stat { padding: 2px 7px; }
+  .stat .lbl { display: none; }
+  .stat .ico { width: 16px; height: 16px; }
+  .medal { width: 60px; height: 60px; }
+  .medal .pic { width: 70px; height: 70px; margin-top: -8px; }
+  .foes .foe { width: 36px; }
+  .foes .pic { width: 34px; height: 34px; }
+  .foes i { display: none; }
+  .card .pic { width: 44px; height: 44px; }
+  #endArt .medal { width: 84px; height: 84px; }
+  #endArt .pic { width: 100px; height: 100px; margin-top: -12px; }
   .stat b { font-size: 16px; min-width: 1.4em; }
   .stat.wave { padding-bottom: 6px; }
   #lvNo { display: none; }
@@ -226,7 +247,7 @@ h1, h2, p, dl, dd { margin: 0; }
   .lvDetail h3 { font-size: 28px; }
   .lvDetail .story { font-size: 14px; line-height: 1.6; }
   #stage { padding: 6px 16px; }
-  .card { width: 70px; }
+  .card { width: 72px; }
   .preview { order: 3; flex: 1 0 100%; min-height: 22px; }
   #btnWave { min-width: 0; }
   /* 详情条定高，选中法宝时战场不跳动 */
@@ -245,6 +266,7 @@ h1, h2, p, dl, dd { margin: 0; }
   #dock > * { flex: 0 0 auto; }
   .stats { order: 0; flex: 0 0 auto; }
   .stat { flex: 0 0 auto; }
+  .stat .lbl, #lvNo { display: none; }
   .preview { order: 3; flex: 1 0 100%; }
   #shop { flex-wrap: wrap; overflow: visible; }
   .card { width: 76px; }

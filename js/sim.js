@@ -314,7 +314,7 @@
       const n = e.abilityN;
       for (let i = 0; i < n; i++) {
         const c = this.spawn('elite', e.hpMul * 0.9 / Math.sqrt(n), Math.max(0, e.d - i * 0.45));
-        c.child = true; c.name = e.name + '分身'; c.glyph = e.glyph; c.reward = Math.round(c.reward * 0.5);
+        c.child = true; c.mini = true; c.name = e.name + '分身'; c.glyph = e.glyph; c.reward = Math.round(c.reward * 0.5);
       }
       this.events.push({ t: 'split', x: e.x, y: e.y });
     }
