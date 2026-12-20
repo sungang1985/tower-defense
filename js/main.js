@@ -163,6 +163,11 @@
     for (let i = 0; i < t.dmgLv; i++) { const px = x - c * (0.09 + i * 0.078), py = y + c * (0.39 - i * i * 0.007); el(ctx, px, py, c * 0.05, c * 0.05, '#1b120c'); el(ctx, px, py, c * 0.034, c * 0.034, '#ff6a4a'); }
     for (let i = 0; i < t.rateLv; i++) { const px = x + c * (0.09 + i * 0.078), py = y + c * (0.39 - i * i * 0.007); el(ctx, px, py, c * 0.05, c * 0.05, '#1b120c'); el(ctx, px, py, c * 0.034, c * 0.034, '#7fd0f5'); }
 
+    if (!off && G.state !== 'prep' && t !== towerSel && Math.min(G.upCost(t, 'dmg'), G.upCost(t, 'rate')) <= G.gold) {
+      const ay = cy - c * 0.86 + Math.sin(now * 4 + t.id) * c * 0.03, ax = x + c * 0.3;
+      el(ctx, ax, ay, c * 0.115, c * 0.115, '#1b120c'); el(ctx, ax, ay, c * 0.09, c * 0.09, '#58a88e');
+      ln(ctx, [ax - c * 0.042, ay + c * 0.012, ax, ay - c * 0.036, ax + c * 0.042, ay + c * 0.012], c * 0.03, '#f4fff8');
+    }
     if (A.tierOf(t) === 2 && !off) {
       for (let i = 0; i < 2; i++) { const ph = (now * 0.8 + t.id * 0.37 + i * 0.5) % 1, sa = t.id * 2.4 + i * 2.6 + Math.floor(now * 0.8 + t.id * 0.37 + i * 0.5) * 1.9; A.star(ctx, x + Math.cos(sa) * c * 0.36, cy + c * 0.1 + Math.sin(sa) * c * 0.16, c * 0.09 * Math.sin(ph * Math.PI), '#fff6d0'); }
     }
@@ -484,7 +489,7 @@
     if (!banner) return;
     const b = banner, c = cell, W = G.W * c, H = G.H * c, boss = b.kind === 'boss';
     const a = Math.min(1, b.t / 0.22) * Math.min(1, (b.max - b.t) / 0.4), inK = Math.min(1, b.t / 0.4), ease = 1 - Math.pow(1 - inK, 3);
-    const h = boss ? Math.min(H * 0.3, c * 2.5) : Math.min(H * 0.16, c * 1.25), y = H * (boss ? 0.46 : 0.24) - h / 2;
+    const tall = G.portrait ? 1.3 : 1, h = boss ? Math.min(H * 0.3, c * 2.5 * tall) : Math.min(H * 0.16, c * 1.25 * tall), y = H * (boss ? 0.46 : 0.24) - h / 2;
     const tint = boss || b.kind === 'last' ? '120,22,14' : '24,17,12', line = boss || b.kind === 'last' ? '#ff9a7a' : '#f0c85a';
     ctx.save(); ctx.globalAlpha = a;
     const g = ctx.createLinearGradient(0, 0, W, 0);
@@ -496,7 +501,7 @@
     ctx.fillRect(0, y + h * (1 - ease) / 2 - lw, W, lw); ctx.fillRect(0, y + h - h * (1 - ease) / 2, W, lw);
     ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     if (boss) {
-      const S = h * 1.5, px = W * 0.5 - h * 1.05 - (1 - ease) * W * 0.25, tx = W * 0.5 - h * 0.28 + (1 - ease) * W * 0.12, tw = W - tx - c * 0.5;
+      const S = h * 1.5, px0 = Math.max(S * 0.52, W * 0.5 - h * 1.05), px = px0 - (1 - ease) * W * 0.25, tx = px0 + S * 0.5 + (1 - ease) * W * 0.12, tw = W - tx - c * 0.4;
       glow(px, y + h * 0.5, h * 0.95, 'rgba(255,190,110,.55)');
       draw(A.boss(b.level, res(S)).cv, px, y + h * 0.42, S);
       ctx.textAlign = 'left';
@@ -678,7 +683,7 @@
           break;
         }
         case 'wave': snd(e.boss ? 'boss' : 'wave'); if (e.boss) showBanner('last', '最后一波', '妖王压阵，守住唐僧', 1.6); else showBanner('wave', '第' + D.cnNum(e.n) + '波', '', 1.3); break;
-        case 'boss': showBanner('boss', e.name, '神通 · ' + D.ABILITIES[G.info.ability].name + '：' + D.ABILITIES[G.info.ability].desc, 2.8); shake = Math.max(shake, 0.35); break;
+        case 'boss': showBanner('boss', e.name, '神通 · ' + D.ABILITIES[G.info.ability].name + (G.portrait ? '' : '：' + D.ABILITIES[G.info.ability].desc), 2.8); shake = Math.max(shake, 0.35); break;
         case 'ability': floats.push({ x: e.x, y: e.y - 0.8, text: e.name, color: '#ffd9a0', ttl: 1.3, max: 1.3, size: 0.34, glyph: true }); break;
         case 'split': floats.push({ x: e.x, y: e.y - 0.8, text: '分身化形', color: '#ffd9a0', ttl: 1.3, max: 1.3, size: 0.36, glyph: true }); break;
         case 'cleared': floats.push({ x: G.W / 2, y: G.H / 2, text: '清场赏金 +' + e.gold, color: '#f2cc6b', ttl: 1.4, max: 1.4, size: 0.42, big: true }); break;
@@ -708,9 +713,9 @@
 
   function buildShop() {
     $('shop').innerHTML = D.TOWERS.map(function (t, i) {
-      return '<button class="card" type="button" data-tower="' + t.id + '" title="' + t.name + '（' + t.owner + '）：' + t.desc + '">' +
+      return '<button class="card" type="button" data-tower="' + t.id + '" style="--tc:' + t.color + '" title=""' + t.name + '（' + t.owner + '）：' + t.desc + '">' +
         '<span class="key">' + (i + 1) + '</span>' + pic('t:' + t.id, '', 112) +
-        '<span class="nm">' + t.name + '</span><span class="cost">' + t.cost + '</span></button>';
+        '<span class="nm">' + t.name + '</span><span class="tag">' + t.tag + '</span><span class="cost">' + t.cost + '</span></button>';
     }).join('');
     paintPics($('shop'));
   }
@@ -733,28 +738,30 @@
   function detailHtml() {
     if (towerSel) {
       const t = towerSel, U = D.UPGRADE, cd = G.upCost(t, 'dmg'), cr = G.upCost(t, 'rate');
-      const dots = function (n) { return '●'.repeat(n) + '○'.repeat(U.max - n); };
-      return pic('t:' + t.def.id + ':' + A.tierOf(t), 'opt', 96) + '<span class="nm">' + t.def.name + '</span>' +
-        '<span class="nums"><em>伤害</em>' + fmt(G.tDmg(t), 1) + ' <span class="lv d">' + dots(t.dmgLv) + '</span></span>' +
-        '<span class="nums"><em>间隔</em>' + fmt(G.tCd(t), 2) + '秒 <span class="lv r">' + dots(t.rateLv) + '</span></span>' +
-        '<span class="nums opt"><em>射程</em>' + fmt(G.tRange(t), 1) + '</span>' +
-        '<span class="nums opt"><em>击杀</em>' + t.kills + '</span>' +
+      const pips = function (n, cls) { let h = '<span class="pips ' + cls + '">'; for (let i = 0; i < U.max; i++) h += '<i' + (i < n ? ' class="on"' : '') + '></i>'; return h + '</span>'; };
+      return pic('t:' + t.def.id + ':' + A.tierOf(t), 'opt', 112) +
+        '<div class="info"><div class="hd"><span class="nm">' + t.def.name + '</span><span class="sub opt">射程 ' + fmt(G.tRange(t), 1) + ' · 降妖 ' + t.kills + '</span></div>' +
+        '<span class="nums"><em>伤害</em><b>' + fmt(G.tDmg(t), 1) + '</b>' + pips(t.dmgLv, 'd') + '</span>' +
+        '<span class="nums"><em>间隔</em><b>' + fmt(G.tCd(t), 2) + '秒</b>' + pips(t.rateLv, 'r') + '</span></div>' +
         '<span class="acts">' +
-        '<button class="btn up-dmg" type="button" data-act="dmg"' + (G.gold < cd ? ' disabled' : '') + ' title="伤害 +40%（U）">' + (isFinite(cd) ? '<span class="opt">升</span>伤害 ' + cd + '金' : '伤害已满') + '</button>' +
-        '<button class="btn up-rate" type="button" data-act="rate"' + (G.gold < cr ? ' disabled' : '') + ' title="攻击间隔 −13%（I）">' + (isFinite(cr) ? '<span class="opt">升</span>射速 ' + cr + '金' : '射速已满') + '</button>' +
+        '<button class="btn up-dmg" type="button" data-act="dmg"' + (G.gold < cd ? ' disabled' : '') + ' title="伤害 +40%（U）">' + (isFinite(cd) ? '<span class="opt">升</span>伤害 <b class="g">' + cd + '</b>' : '伤害已满') + '</button>' +
+        '<button class="btn up-rate" type="button" data-act="rate"' + (G.gold < cr ? ' disabled' : '') + ' title="攻击间隔 −13%（I）">' + (isFinite(cr) ? '<span class="opt">升</span>射速 <b class="g">' + cr + '</b>' : '射速已满') + '</button>' +
         '<button class="btn" type="button" data-act="mode" title="切换优先攻击的目标"><span class="opt">目标 </span>' + MODES[t.mode] + '</button>' +
-        '<button class="btn" type="button" data-act="sell" title="按投入的七成回收">卖<span class="opt">出</span> +' + G.sellValue(t) + '<span class="opt">金</span></button>' +
+        '<button class="btn" type="button" data-act="sell" title="按投入的七成回收">卖<span class="opt">出</span> <b class="g">+' + G.sellValue(t) + '</b></button>' +
         '</span>';
     }
     if (shopSel) {
       const t = shopSel;
-      return pic('t:' + t.id, 'opt', 96) + '<span class="nm">' + t.name + '</span><span class="opt">' + t.owner + '</span>' +
-        '<span class="nums"><em>伤害</em>' + t.dmg + '</span><span class="nums"><em>间隔</em>' + t.cd + '秒</span>' +
-        '<span class="nums"><em>射程</em>' + t.range + '</span><span class="desc">' + t.desc + '</span>' +
+      return pic('t:' + t.id, 'opt', 112) +
+        '<div class="info"><div class="hd"><span class="nm">' + t.name + '</span><span class="sub opt">' + t.owner + ' · ' + t.tag + '</span></div>' +
+        '<span class="nums"><em>伤害</em><b>' + t.dmg + '</b></span><span class="nums"><em>间隔</em><b>' + t.cd + '秒</b></span><span class="nums"><em>射程</em><b>' + t.range + '</b></span>' +
+        '<span class="desc">' + t.desc + '</span></div>' +
         '<span class="acts opt"><button class="btn" type="button" data-act="cancel">取消（Esc）</button></span>';
     }
-    if (G && G.state === 'prep') return '<span class="desc">先选一件法宝，点路旁空地安放；布置好后按“放妖出洞”。点已安放的法宝可升级伤害或射速。</span>';
-    return '<span class="desc">选法宝后点空地安放；点已安放的法宝可升级、改目标或卖出。</span>';
+    const prep = G && G.state === 'prep';
+    return '<div class="pv">' + previewHtml() + '</div><span class="desc">' +
+      (prep ? '<span class="opt">先</span>选一件法宝，点路旁空地安放<span class="opt">；布置好后按“放妖出洞”。点已安放的法宝可升级伤害或射速</span>。'
+        : '<span class="opt">选法宝后点空地安放；</span>点已安放的法宝可升级、改目标或卖出。') + '</span>';
   }
 
   function syncAll(force) {
@@ -804,12 +811,12 @@
     let dk;
     if (towerSel) dk = 't' + towerSel.id + ':' + towerSel.dmgLv + ':' + towerSel.rateLv + ':' + towerSel.mode + ':' + towerSel.kills + ':' + (G.gold >= G.upCost(towerSel, 'dmg')) + (G.gold >= G.upCost(towerSel, 'rate'));
     else if (shopSel) dk = 's' + shopSel.id;
-    else dk = 'n' + (G.state === 'prep');
+    else dk = 'n' + (G.state === 'prep') + pk;
     if (force || cache.dk !== dk) { cache.dk = dk; $('detail').innerHTML = detailHtml(); paintPics($('detail')); }
 
-    const sp = speed + '×'; if (cache.sp !== sp) { cache.sp = sp; $('btnSpeed').textContent = sp; $('btnSpeed').classList.toggle('on', speed > 1); }
-    const pl = paused ? '继续' : '暂停'; if (cache.pl !== pl) { cache.pl = pl; $('btnPause').textContent = pl; $('btnPause').classList.toggle('on', paused); }
-    const sl = '音效 ' + (store.sound ? '开' : '关'); if (cache.sl !== sl) { cache.sl = sl; $('btnSound').textContent = sl; }
+    const sp = speed + '×'; if (cache.sp !== sp) { cache.sp = sp; $('lblSpeed').textContent = sp; $('btnSpeed').classList.toggle('on', speed > 1); }
+    const pl = paused ? '继续' : '暂停'; if (cache.pl !== pl) { cache.pl = pl; $('lblPause').textContent = pl; $('btnPause').classList.toggle('on', paused); $('btnPause').setAttribute('aria-label', pl); }
+    const sl = '音效 ' + (store.sound ? '开' : '关'); if (cache.sl !== sl) { cache.sl = sl; $('btnSound').classList.toggle('off', !store.sound); $('btnSound').setAttribute('aria-label', sl); $('btnSound').title = sl; }
   }
 
   /* ---------- 难簿（选关） ---------- */
@@ -841,6 +848,7 @@
       '<div class="foes" aria-label="出没妖怪">' + foes.map(function (k) { const d = D.ENEMIES[k]; return '<span class="foe" title="' + d.name + (d.note ? '：' + d.note : '') + '">' + pic('f:' + k, '', 80) + '<i>' + d.name + '</i></span>'; }).join('') + '</div>';
     paintPics($('lvDetail'));
     const done = Object.keys(store.stars).length;
+    $('bookBar').style.width = (done / 81 * 100) + '%';
     $('bookProgress').textContent = '已渡 ' + done + ' / 81 难' + (done ? '，共 ' + Object.keys(store.stars).reduce(function (s, k) { return s + store.stars[k]; }, 0) + ' 星' : '') + '。进度只保存在这台设备的浏览器里。';
     $('chkAll').checked = !!store.all;
     $('btnBookClose').hidden = !(G && !G.over() && G.state !== 'prep');
@@ -860,7 +868,7 @@
     $('endTitle').textContent = win ? (final ? '功德圆满' : '此难已渡') : '取经受阻';
     const st = win ? G.stars() : 0;
     $('endArt').innerHTML = '<span class="medal ' + (win ? 'good' : '') + '">' + pic(win ? 'm' : 'b:' + G.level, '', 200) + '</span>'; paintPics($('endArt'));
-    $('endStars').innerHTML = win ? '★'.repeat(st) + '<span class="off">' + '★'.repeat(3 - st) + '</span>' : '';
+    $('endStars').innerHTML = win ? [0, 1, 2].map(function (i) { return '<span class="' + (i < st ? 'on' : 'off') + '" style="animation-delay:' + (0.35 + i * 0.18) + 's">★</span>'; }).join('') : '';
     $('endStars').hidden = !win;
     $('endText').textContent = win
       ? (final ? '九九归真，八十一难尽数渡过。师徒四人取得真经，径回东土，五圣成真。' : G.info.boss + '已被降伏，师徒继续西行。')

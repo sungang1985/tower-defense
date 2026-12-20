@@ -6,53 +6,53 @@
      range 单位：格；dmg 单次伤害；cd 攻击间隔（秒） */
   const TOWERS = [
     {
-      id: 'bang', name: '金箍棒', glyph: '棒', owner: '孙悟空', cost: 60,
+      id: 'bang', tag: '近战快打', name: '金箍棒', glyph: '棒', owner: '孙悟空', cost: 60,
       range: 1.7, dmg: 16, cd: 0.5, kind: 'melee', color: '#e0a526',
       desc: '近身快打，单体伤害，价廉物美。'
     },
     {
-      id: 'pa', name: '九齿钉钯', glyph: '钯', owner: '猪八戒', cost: 95,
+      id: 'pa', tag: '横扫一片', name: '九齿钉钯', glyph: '钯', owner: '猪八戒', cost: 95,
       range: 1.5, dmg: 14, cd: 1.15, kind: 'sweep', color: '#b9773f',
       desc: '一钯横扫，范围内所有妖怪同时受伤。'
     },
     {
-      id: 'shan', name: '芭蕉扇', glyph: '扇', owner: '铁扇公主', cost: 110,
+      id: 'shan', tag: '群体减速', name: '芭蕉扇', glyph: '扇', owner: '铁扇公主', cost: 110,
       range: 2.6, dmg: 7, cd: 1.5, kind: 'gust', color: '#4fa58a',
       splash: 1.25, slow: 0.45, slowDur: 2.2,
       desc: '阴风一片，群体减速四成半，伤害低。'
     },
     {
-      id: 'huo', name: '三昧真火', glyph: '火', owner: '红孩儿', cost: 140,
+      id: 'huo', tag: '溅射灼烧', name: '三昧真火', glyph: '火', owner: '红孩儿', cost: 140,
       range: 2.5, dmg: 12, cd: 1.3, kind: 'fire', color: '#e0562f',
       splash: 0.95, burn: 9, burnDur: 3,
       desc: '溅射并灼烧三秒，灼烧无视护甲，可打断妖王回血。'
     },
     {
-      id: 'zhou', name: '定身咒', glyph: '咒', owner: '孙悟空', cost: 160,
+      id: 'zhou', tag: '定身控场', name: '定身咒', glyph: '咒', owner: '孙悟空', cost: 160,
       range: 2.3, dmg: 10, cd: 2.6, kind: 'stun', color: '#d9c15a',
       stun: 1.0,
       desc: '喝一声“定”，单体定身一秒（妖王减效）。'
     },
     {
-      id: 'jing', name: '照妖镜', glyph: '镜', owner: '李天王', cost: 150,
+      id: 'jing', tag: '照妖增伤', name: '照妖镜', glyph: '镜', owner: '李天王', cost: 150,
       range: 2.8, dmg: 5, cd: 0.25, kind: 'beam', color: '#6fb6d9',
       vuln: 0.25, ramp: 0.08, rampMax: 1.2,
       desc: '镜光持续照射同一目标，伤害越照越高，并使其现形（受伤加二成半）。'
     },
     {
-      id: 'zhuo', name: '金刚琢', glyph: '琢', owner: '太上老君', cost: 170,
+      id: 'zhuo', tag: '连环弹射', name: '金刚琢', glyph: '琢', owner: '太上老君', cost: 170,
       range: 3.0, dmg: 24, cd: 1.05, kind: 'bounce', color: '#c9ced6',
       bounces: 3, falloff: 0.75, hop: 2.3,
       desc: '圈子抛出后在妖群中弹射三次，逐次衰减。'
     },
     {
-      id: 'hulu', name: '紫金葫芦', glyph: '葫', owner: '金角大王', cost: 230,
+      id: 'hulu', tag: '远程收妖', name: '紫金葫芦', glyph: '葫', owner: '金角大王', cost: 230,
       range: 4.6, dmg: 110, cd: 2.4, kind: 'snipe', color: '#a968c9',
       execute: 0.15,
       desc: '超远射程，重击单体；残血小妖直接收入葫芦。'
     },
     {
-      id: 'ta', name: '玲珑宝塔', glyph: '塔', owner: '托塔天王', cost: 320,
+      id: 'ta', tag: '重击轰炸', name: '玲珑宝塔', glyph: '塔', owner: '托塔天王', cost: 320,
       range: 3.6, dmg: 70, cd: 2.9, kind: 'bomb', color: '#e8c15c',
       splash: 1.5,
       desc: '宝塔镇妖，大范围重击，出手慢、造价高。'

@@ -13,7 +13,7 @@
 <body>
 <div id="app">
   <header id="hud">
-    <button id="btnBook" class="btn ghost" type="button" title="打开难簿，选择关卡">难簿</button>
+    <button id="btnBook" class="btn ghost ib" type="button" title="打开难簿，选择关卡" aria-label="难簿"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.200c2.400-.9 4.800-.7 7 .7 2.200-1.400 4.600-1.600 7-.7v11.300c-2.400-.8-4.800-.6-7 .8-2.200-1.400-4.600-1.600-7-.8z" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/><path d="M10 5v11.200" stroke="currentColor" stroke-width="1.600"/></svg><span class="t">难簿</span></button>
     <h1 id="lvTitle"><span id="lvNo">第一难</span><span id="lvName">金蝉遭贬</span></h1>
     <div class="stats">
       <div class="stat lives" title="剩余生命"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.2C4.6 13.4 2 10.6 2 7.4 2 5 3.9 3.2 6.2 3.2c1.5 0 2.9.8 3.8 2.1.9-1.3 2.3-2.1 3.8-2.1C16.100 3.2 18 5 18 7.400c0 3.2-2.6 6-8 9.800z" fill="#e8573c" stroke="#1b120c" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.200 7.200c0-1 .7-1.800 1.700-1.800" fill="none" stroke="#ffd0c4" stroke-width="1.3" stroke-linecap="round"/></svg><span class="lbl">生命</span><b id="vLives">20</b></div>
@@ -23,9 +23,9 @@
       </div>
     </div>
     <div class="ctrl">
-      <button id="btnSpeed" class="btn ghost" type="button" title="切换游戏速度">1×</button>
-      <button id="btnPause" class="btn ghost" type="button" title="暂停或继续（空格）">暂停</button>
-      <button id="btnSound" class="btn ghost" type="button" title="开关音效">音效 开</button>
+      <button id="btnSpeed" class="btn ghost ib" type="button" title="切换游戏速度（F）" aria-label="游戏速度"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.500 5l6 5-6 5zM10.500 5l6 5-6 5z" fill="currentColor"/></svg><span id="lblSpeed">1×</span></button>
+      <button id="btnPause" class="btn ghost ib" type="button" title="暂停或继续（空格）" aria-label="暂停"><svg class="ico a" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 4h3v12h-3zM11.500 4h3v12h-3z" fill="currentColor"/></svg><svg class="ico b" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg><span class="t" id="lblPause">暂停</span></button>
+      <button id="btnSound" class="btn ghost ib" type="button" title="开关音效" aria-label="音效"><svg class="ico a" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500h3l4-3.500v12l-4-3.500H3z" fill="currentColor"/><path d="M12.800 7.200c1.300 1.500 1.300 4.100 0 5.600M15 5c2.600 2.700 2.600 7.300 0 10" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg><svg class="ico b" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500h3l4-3.500v12l-4-3.500H3z" fill="currentColor"/><path d="M13 7.500l4.500 5M17.500 7.500l-4.500 5" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></svg><span class="t" id="lblSound">音效</span></button>
     </div>
   </header>
 
@@ -63,7 +63,7 @@
       <div id="lvDetail" class="lvDetail"></div>
     </div>
     <div class="bookFoot">
-      <span id="bookProgress"></span>
+      <span class="prog"><span class="pbar" aria-hidden="true"><i id="bookBar"></i></span><span id="bookProgress"></span></span>
       <label class="check"><input type="checkbox" id="chkAll"> 解锁全部关卡</label>
     </div>
   </div>
