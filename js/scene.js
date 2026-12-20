@@ -5,14 +5,14 @@
   const el = A.el, pg = A.pg, ln = A.ln, rr = A.rr, arc = A.arc, shade = A.shade, TAU = Math.PI * 2;
 
   const TH = {
-    mount: { base: '#5c7a47', blots: ['#6d9053', '#4a673b', '#7a9a58'], path: { style: 'dirt', fill: '#cbb584', edge: '#7d6840', stone: '#a8946a' }, props: ['tree', 'bush', 'rock'], amb: 'petal' },
-    water: { base: '#35708c', blots: ['#4588a6', '#2a5d78', '#5599b4'], path: { style: 'plank', fill: '#b68f5a', edge: '#4a331d', stone: '#6f5030' }, props: ['reef', 'lotus', 'reed'], amb: 'ripple' },
-    fire: { base: '#6a2d21', blots: ['#853826', '#4f2018', '#974828'], path: { style: 'basalt', fill: '#3b2d30', edge: '#1c1416', stone: '#c95a24' }, props: ['vent', 'basalt', 'deadtree'], amb: 'ember' },
-    sand: { base: '#bf9950', blots: ['#d1ad64', '#a68140', '#dbba76'], path: { style: 'sand', fill: '#e8d9aa', edge: '#93743a', stone: '#c7ae78' }, props: ['mesa', 'cactus', 'bones'], amb: 'wind' },
-    cave: { base: '#373045', blots: ['#463c58', '#292334', '#51466a'], path: { style: 'slab', fill: '#877a98', edge: '#1f1a28', stone: '#5c516b' }, props: ['spike', 'crystal', 'shroom'], amb: 'mote' },
-    city: { base: '#6d6656', blots: ['#7c7464', '#5a5446', '#877f6e'], path: { style: 'slab', fill: '#c6baa4', edge: '#433d33', stone: '#978c79' }, props: ['house', 'lantern', 'well'], amb: 'firefly' },
-    snow: { base: '#bfd0d9', blots: ['#d6e4ea', '#a4b9c5', '#e8f1f5'], path: { style: 'ice', fill: '#8aa3b1', edge: '#566a76', stone: '#b4c9d3' }, props: ['pine', 'ice', 'snowrock'], amb: 'snow' },
-    cloud: { base: '#687ea6', blots: ['#7d93b9', '#556a93', '#92a6c9'], path: { style: 'gold', fill: '#eedfa9', edge: '#9c874f', stone: '#f8efcc' }, props: ['cloud', 'glotus', 'pillar'], amb: 'mist' }
+    mount: { label: '山林', base: '#5c7a47', blots: ['#6d9053', '#4a673b', '#7a9a58'], path: { style: 'dirt', fill: '#cbb584', edge: '#7d6840', stone: '#a8946a' }, props: ['tree', 'bush', 'rock'], amb: 'petal' },
+    water: { label: '水域', base: '#35708c', blots: ['#4588a6', '#2a5d78', '#5599b4'], path: { style: 'plank', fill: '#b68f5a', edge: '#4a331d', stone: '#6f5030' }, props: ['reef', 'lotus', 'reed'], amb: 'ripple' },
+    fire: { label: '火山', base: '#6a2d21', blots: ['#853826', '#4f2018', '#974828'], path: { style: 'basalt', fill: '#3b2d30', edge: '#1c1416', stone: '#c95a24' }, props: ['vent', 'basalt', 'deadtree'], amb: 'ember' },
+    sand: { label: '沙漠', base: '#bf9950', blots: ['#d1ad64', '#a68140', '#dbba76'], path: { style: 'sand', fill: '#e8d9aa', edge: '#93743a', stone: '#c7ae78' }, props: ['mesa', 'cactus', 'bones'], amb: 'wind' },
+    cave: { label: '洞窟', base: '#373045', blots: ['#463c58', '#292334', '#51466a'], path: { style: 'slab', fill: '#877a98', edge: '#1f1a28', stone: '#5c516b' }, props: ['spike', 'crystal', 'shroom'], amb: 'mote' },
+    city: { label: '城郭', base: '#7b735f', blots: ['#8c836f', '#676050', '#978d76'], path: { style: 'slab', fill: '#c6baa4', edge: '#433d33', stone: '#978c79' }, props: ['house', 'lantern', 'well'], amb: 'firefly' },
+    snow: { label: '雪岭', base: '#bfd0d9', blots: ['#d6e4ea', '#a4b9c5', '#e8f1f5'], path: { style: 'ice', fill: '#8aa3b1', edge: '#566a76', stone: '#b4c9d3' }, props: ['pine', 'ice', 'snowrock'], amb: 'snow' },
+    cloud: { label: '云天', base: '#687ea6', blots: ['#7d93b9', '#556a93', '#92a6c9'], path: { style: 'gold', fill: '#eedfa9', edge: '#9c874f', stone: '#f8efcc' }, props: ['cloud', 'glotus', 'pillar'], amb: 'mist' }
   };
 
   /* ---------- 障碍物造型（单位坐标，底在 y≈0.85） ---------- */
@@ -219,7 +219,15 @@
     }
   }
 
-  const DENS = { mount: 3, water: 0.5, fire: 0.45, sand: 0.5, cave: 2, city: 0.6, snow: 0.5, cloud: 0.4 };
+  const LAND = {
+    sand: { per: 9, light: 'rgba(255,242,205,.42)', dark: 'rgba(110,78,28,.24)' },
+    snow: { per: 10, light: 'rgba(255,255,255,.75)', dark: 'rgba(100,130,150,.26)' },
+    water: { per: 8, light: 'rgba(222,244,249,.2)', dark: 'rgba(16,52,72,.22)' },
+    cloud: { per: 9, light: 'rgba(240,244,252,.2)', dark: 'rgba(52,70,110,.18)' },
+    cave: { per: 16, jag: true, dark: 'rgba(12,8,18,.55)' },
+    fire: { per: 14, jag: true, dark: 'rgba(20,8,6,.55)', light: '#e8742c', core: '#ffd98a' }
+  };
+  const DENS = { mount: 3, water: 0.5, fire: 0.45, sand: 0.3, cave: 2, city: 0.6, snow: 0.3, cloud: 0.3 };
 
   /* ---------- 整张底图 ---------- */
   function buildTerrain(G, cell, dpr) {
@@ -236,6 +244,18 @@
       t.globalAlpha = 0.22 + r() * 0.2; t.fillStyle = g; t.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
     t.globalAlpha = 1;
+    // 跨格的大地形：沙脊、雪垄、水纹、云丝、地裂，打破一格一格的重复感
+    const LF = LAND[G.info.theme];
+    if (LF) for (let i = 0; i < G.W * G.H / LF.per; i++) {
+      let x = r() * W, y = r() * H; const len = c * (1.6 + r() * 3.4), pts = [x, y];
+      if (LF.jag) { let a = r() * TAU; for (let j = 0; j < 7; j++) { a += (r() - 0.5) * 1.5; x += Math.cos(a) * len / 7; y += Math.sin(a) * len / 7 * 0.7; pts.push(x, y); } }
+      else { const amp = c * (0.12 + r() * 0.3), ph = r() * TAU; for (let j = 1; j <= 12; j++) pts.push(x + len * j / 12, y + Math.sin(ph + j * 0.55) * amp * Math.sin(j / 12 * Math.PI)); }
+      t.globalAlpha = 0.55 + r() * 0.45;
+      if (LF.dark) { t.save(); t.translate(0, LF.jag ? 0 : c * 0.045); ln(t, pts, c * (LF.jag ? 0.075 : 0.05), LF.dark); t.restore(); }
+      if (LF.light) ln(t, pts, c * (LF.jag ? 0.03 : 0.04), LF.light);
+      if (LF.core) ln(t, pts, c * 0.012, LF.core);
+    }
+    t.globalAlpha = 1;
     if (G.info.theme === 'city') { // 城砖
       t.strokeStyle = 'rgba(30,24,18,.16)'; t.lineWidth = Math.max(1, c * 0.02);
       const bh = c / 3, bw = c * 0.5;
@@ -245,8 +265,8 @@
     for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
       const k = x + ',' + y;
       if (m.cellSet[k] || m.blocked[k]) continue;
-      rr(t, (x + 0.07) * c, (y + 0.07) * c, c * 0.86, c * 0.86, c * 0.16, 'rgba(255,255,255,.04)');
-      t.lineWidth = Math.max(1, c * 0.016); t.strokeStyle = 'rgba(0,0,0,.08)'; t.stroke();
+      rr(t, (x + 0.07) * c, (y + 0.07) * c, c * 0.86, c * 0.86, c * 0.16, 'rgba(255,255,255,.03)');
+      t.lineWidth = Math.max(1, c * 0.014); t.strokeStyle = 'rgba(0,0,0,.055)'; t.stroke();
     }
     // 地表细节
     for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
@@ -260,10 +280,21 @@
     function stroke(w, col, dash, cap, off) { trace(); t.lineWidth = w * c; t.strokeStyle = col; t.setLineDash(dash ? dash.map(function (d) { return d * c; }) : []); t.lineDashOffset = (off || 0) * c; t.lineCap = cap || 'round'; t.stroke(); t.setLineDash([]); t.lineCap = 'round'; }
     t.save(); t.translate(0, c * 0.06); stroke(0.96, 'rgba(0,0,0,.32)'); t.restore();
     stroke(0.92, P.edge);
-    stroke(0.92, P.stone, [0.17, 0.11], 'butt');
+    const sp = samples(m, 0.11), loose = P.style === 'dirt' || P.style === 'sand' || P.style === 'ice';
+    if (!loose) stroke(0.92, P.stone, [0.17, 0.11], 'butt');
     stroke(0.74, P.edge);
     stroke(0.7, P.fill);
-    const sp = samples(m, 0.11);
+    if (loose) { // 土路、沙径、冰道：路沿散落石子，不用整齐的条石
+      const hi = shade(P.stone, 0.3), lo = shade(P.stone, -0.28);
+      sp.forEach(function (s) {
+        [-1, 1].forEach(function (side) {
+          if (r() > 0.62) return;
+          const o = side * (0.385 + r() * 0.06), rx = c * (0.028 + r() * 0.04), ry = rx * (0.6 + r() * 0.3);
+          const x = (s.x - s.dy * o + s.dx * (r() - 0.5) * 0.1) * c, y = (s.y + s.dx * o + s.dy * (r() - 0.5) * 0.1) * c, a = r() * 3;
+          el(t, x, y + ry * 0.35, rx * 1.12, ry * 1.12, P.edge, a); el(t, x, y, rx, ry, r() < 0.5 ? P.stone : lo, a); el(t, x - rx * 0.2, y - ry * 0.3, rx * 0.5, ry * 0.4, hi, a);
+        });
+      });
+    }
     if (P.style === 'plank') {
       stroke(0.7, '#6f5030'); stroke(0.7, P.fill, [0.2, 0.035], 'butt'); stroke(0.7, 'rgba(255,240,200,.1)', [0.2, 0.27], 'butt', 0.1);
       stroke(0.72, 'rgba(0,0,0,0)');

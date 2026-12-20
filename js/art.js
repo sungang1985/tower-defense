@@ -690,6 +690,21 @@
     },
     boss: function (level, px) { return sprite('boss' + level, px, function (c) { figure(c, LOOKS[level - 1] || LOOKS[0]); }, 1.1); },
     monk: function (px) { return sprite('monk', px, function (c) { figure(c, MONK); }); },
+    /* 神通图标 */
+    icon: function (name, px) {
+      return sprite('icon' + name, px, function (c) {
+        if (name === 'ding') {
+          for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ln(c, [Math.cos(a) * 0.86, Math.sin(a) * 0.86, Math.cos(a) * 1.1, Math.sin(a) * 1.1], 0.09, '#f6d57a'); }
+          c.save(); c.rotate(-0.14); c.scale(1.05, 1.05); c.translate(0, 0.52); TOWER_ART.zhou(c); c.restore();
+        } else {
+          [[-0.62, 0.16, 0.62, 0.55], [0.62, 0.16, 0.62, 0.55], [0, 0.02, 0.92, 1]].forEach(function (m) {
+            c.save(); c.translate(m[0], m[1]); c.scale(m[2], m[2]); c.globalAlpha = m[3];
+            figure(c, { skin: '#a8703a', skin2: '#f2caa4', ears: 'round', earIn: '#f2caa4', snout: 'monkey', hat: 'band', chest: 'armor', robe: '#c9a04a', trim: '#c8322a', eyes: 'angry', eyeC: '#ffe27a' });
+            c.restore();
+          });
+        }
+      });
+    },
     figure: figure, LOOKS: LOOKS
   };
   root.TD_ART = ART;

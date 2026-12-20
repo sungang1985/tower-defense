@@ -309,7 +309,7 @@
     this.gold += e.reward; this.stats.earned += e.reward; this.stats.kills++;
     if (!e.child) this.waveKilled++;
     if (src) src.kills++;
-    this.events.push({ t: 'kill', x: e.x, y: e.y, gold: e.reward, boss: e.boss });
+    this.events.push({ t: 'kill', x: e.x, y: e.y, gold: e.reward, boss: e.boss, e: e });
     if (e.boss && e.ability === 'split') {
       const n = e.abilityN;
       for (let i = 0; i < n; i++) {

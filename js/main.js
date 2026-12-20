@@ -26,8 +26,8 @@
   let speed = 1, paused = false, bookOpen = true, endOpen = false;
   let shopSel = null, towerSel = null, hover = null, pending = null;
   let cell = 48, dpr = 1, terrain = null;
-  const floats = [], parts = [];
-  let ambient = null;
+  const floats = [], parts = [], ghosts = [];
+  let ambient = null, banner = null, endTimer = 0;
   let shake = 0, monkFlash = 0, lastT = 0, acc = 0, toastTimer = 0;
   const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
 
@@ -97,7 +97,7 @@
     curLevel = n;
     G = new SIM.Game(n, { portrait: wantPortrait() });
     shopSel = null; towerSel = null; hover = null; pending = null;
-    floats.length = 0; parts.length = 0; paused = false; acc = 0; shake = 0;
+    floats.length = 0; parts.length = 0; ghosts.length = 0; banner = null; clearTimeout(endTimer); paused = false; acc = 0; shake = 0;
     ambient = new SC.Ambient(G.info.theme, G.W, G.H);
     $('lvNo').textContent = '第' + D.cnNum(n) + '难';
     $('lvName').textContent = G.info.name;
@@ -163,6 +163,9 @@
     for (let i = 0; i < t.dmgLv; i++) { const px = x - c * (0.09 + i * 0.078), py = y + c * (0.39 - i * i * 0.007); el(ctx, px, py, c * 0.05, c * 0.05, '#1b120c'); el(ctx, px, py, c * 0.034, c * 0.034, '#ff6a4a'); }
     for (let i = 0; i < t.rateLv; i++) { const px = x + c * (0.09 + i * 0.078), py = y + c * (0.39 - i * i * 0.007); el(ctx, px, py, c * 0.05, c * 0.05, '#1b120c'); el(ctx, px, py, c * 0.034, c * 0.034, '#7fd0f5'); }
 
+    if (A.tierOf(t) === 2 && !off) {
+      for (let i = 0; i < 2; i++) { const ph = (now * 0.8 + t.id * 0.37 + i * 0.5) % 1, sa = t.id * 2.4 + i * 2.6 + Math.floor(now * 0.8 + t.id * 0.37 + i * 0.5) * 1.9; A.star(ctx, x + Math.cos(sa) * c * 0.36, cy + c * 0.1 + Math.sin(sa) * c * 0.16, c * 0.09 * Math.sin(ph * Math.PI), '#fff6d0'); }
+    }
     const art = A.artifact(id, res(S)).cv;
     ctx.save(); ctx.translate(x, cy);
     if (off) ctx.globalAlpha = 0.42;
@@ -226,8 +229,11 @@
       ctx.globalAlpha = 1;
     }
     const s = foeSprite(e, S, gt);
+    if (e._b === undefined) e._b = now;
+    const bk = Math.min(1, (now - e._b) / 0.32), grow = bk < 1 ? 0.35 + 0.65 * bk + Math.sin(bk * Math.PI) * 0.16 : 1;
     ctx.save(); ctx.translate(x, gy - hop);
-    if (e.mini) ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = (e.mini ? 0.88 : 1) * Math.min(1, bk * 1.6);
+    if (grow !== 1) ctx.scale(grow, grow);
     if (!fly && !stun && e.type !== 'wolf') ctx.rotate(Math.sin(ph) * (e.boss ? 0.035 : 0.07));
     ctx.scale((e._face || 1) * 1, 1 + (stun ? 0 : Math.sin(ph * 2) * 0.025));
     ctx.drawImage(e.flash > 0.05 ? A.flashOf(s) : s.cv, -S / 2, -S * 0.904, S, S);
@@ -436,6 +442,79 @@
     }
   }
 
+  /* 伏诛：身形化作白影，向上飘散 */
+  function drawGhosts(gt) {
+    const c = cell;
+    for (let i = 0; i < ghosts.length; i++) {
+      const g = ghosts[i], e = g.e, k = g.ttl / g.max, q = 1 - k, r = e.r * c;
+      const S = r * (e.boss ? 3.25 : e.mini ? 2.9 : 2.85), gy = e.y * c + r * 0.5 - (e.type === 'bat' ? c * 0.2 : 0);
+      const s = foeSprite(e, S, gt), solid = e.boss && k > 0.6;
+      ctx.save(); ctx.translate(e.x * c + (solid ? Math.sin(q * 90) * c * 0.04 : 0), gy - (solid ? 0 : q * c * (e.boss ? 0.9 : 0.5)));
+      ctx.globalAlpha = solid ? 1 : Math.min(1, k * (e.boss ? 1.9 : 1.3));
+      ctx.scale((e._face || 1) * (solid ? 1 : 0.45 + 0.55 * k), solid ? 1 : 1 + q * 0.45);
+      ctx.drawImage(solid && Math.floor(q * 30) % 2 ? s.cv : A.flashOf(s), -S / 2, -S * 0.904, S, S);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 开战前：沿路流动的箭头，标出妖怪行军方向 */
+  function drawRoute(now) {
+    const c = cell, len = G.map.len, gap = 1.1, off = (now * 1.5) % gap;
+    for (let d = off + 0.6; d < len - 0.5; d += gap) {
+      const a = G.posAt(d), b = G.posAt(d + 0.1), an = Math.atan2(b.y - a.y, b.x - a.x);
+      const fade = Math.min(1, d / 1.2, (len - 0.5 - d) / 1.2);
+      ctx.save(); ctx.translate(a.x * c, a.y * c); ctx.rotate(an); ctx.globalAlpha = 0.65 * fade;
+      ln(ctx, [-c * 0.08, -c * 0.12, c * 0.06, 0, -c * 0.08, c * 0.12], c * 0.09, 'rgba(27,18,12,.7)');
+      ln(ctx, [-c * 0.08, -c * 0.12, c * 0.06, 0, -c * 0.08, c * 0.12], c * 0.045, '#ffe9a8');
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 横幅：开局、每波来袭、妖王现身 */
+  function showBanner(kind, title, sub, sec) { banner = { kind: kind, title: title, sub: sub || '', t: 0, max: sec || 1.8, level: G.level }; }
+  function fitText(text, font, size, maxW) {
+    ctx.font = size + 'px ' + font;
+    const w = ctx.measureText(text).width;
+    if (w > maxW) { size *= maxW / w; ctx.font = size + 'px ' + font; }
+    return size;
+  }
+  function drawBanner() {
+    if (!banner) return;
+    const b = banner, c = cell, W = G.W * c, H = G.H * c, boss = b.kind === 'boss';
+    const a = Math.min(1, b.t / 0.22) * Math.min(1, (b.max - b.t) / 0.4), inK = Math.min(1, b.t / 0.4), ease = 1 - Math.pow(1 - inK, 3);
+    const h = boss ? Math.min(H * 0.3, c * 2.5) : Math.min(H * 0.16, c * 1.25), y = H * (boss ? 0.46 : 0.24) - h / 2;
+    const tint = boss || b.kind === 'last' ? '120,22,14' : '24,17,12', line = boss || b.kind === 'last' ? '#ff9a7a' : '#f0c85a';
+    ctx.save(); ctx.globalAlpha = a;
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, 'rgba(' + tint + ',0)'); g.addColorStop(0.22, 'rgba(' + tint + ',.9)'); g.addColorStop(0.78, 'rgba(' + tint + ',.9)'); g.addColorStop(1, 'rgba(' + tint + ',0)');
+    ctx.fillStyle = g; ctx.fillRect(0, y + h * (1 - ease) / 2, W, h * ease);
+    const lg = ctx.createLinearGradient(0, 0, W, 0);
+    lg.addColorStop(0, 'rgba(240,200,90,0)'); lg.addColorStop(0.3, line); lg.addColorStop(0.7, line); lg.addColorStop(1, 'rgba(240,200,90,0)');
+    ctx.fillStyle = lg; const lw = Math.max(1.5, c * 0.035);
+    ctx.fillRect(0, y + h * (1 - ease) / 2 - lw, W, lw); ctx.fillRect(0, y + h - h * (1 - ease) / 2, W, lw);
+    ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    if (boss) {
+      const S = h * 1.5, px = W * 0.5 - h * 1.05 - (1 - ease) * W * 0.25, tx = W * 0.5 - h * 0.28 + (1 - ease) * W * 0.12, tw = W - tx - c * 0.5;
+      glow(px, y + h * 0.5, h * 0.95, 'rgba(255,190,110,.55)');
+      draw(A.boss(b.level, res(S)).cv, px, y + h * 0.42, S);
+      ctx.textAlign = 'left';
+      ctx.font = 'bold ' + h * 0.13 + 'px ' + UI_FONT; ctx.fillStyle = '#ffd9a0'; ctx.fillText('妖 王 现 身', tx, y + h * 0.2);
+      const fs = fitText(b.title, GLYPH_FONT, h * 0.4, tw);
+      ctx.lineWidth = fs * 0.12; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.strokeText(b.title, tx, y + h * 0.5); ctx.fillStyle = '#fff3d6'; ctx.fillText(b.title, tx, y + h * 0.5);
+      fitText(b.sub, UI_FONT, h * 0.13, tw); ctx.fillStyle = '#f3c9b8'; ctx.fillText(b.sub, tx, y + h * 0.8);
+    } else {
+      ctx.textAlign = 'center';
+      const fs = fitText(b.title, GLYPH_FONT, h * (b.sub ? 0.5 : 0.6), W * 0.7);
+      ctx.lineWidth = fs * 0.12; ctx.strokeStyle = 'rgba(20,10,6,.9)';
+      const ty = y + h * (b.sub ? 0.4 : 0.52) ;
+      ctx.strokeText(b.title, W / 2, ty); ctx.fillStyle = b.kind === 'last' ? '#ffd9c8' : '#f6d57a'; ctx.fillText(b.title, W / 2, ty);
+      if (b.sub) { fitText(b.sub, UI_FONT, h * 0.2, W * 0.7); ctx.fillStyle = '#d9cdb6'; ctx.fillText(b.sub, W / 2, y + h * 0.8); }
+    }
+    ctx.restore();
+  }
+
   function drawParts() {
     const c = cell;
     for (let i = 0; i < parts.length; i++) {
@@ -465,6 +544,7 @@
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * c * 0.25, (Math.random() - 0.5) * shake * c * 0.25);
     ctx.drawImage(terrain, 0, 0, G.W * c, G.H * c);
 
+    if (G.state === 'prep') drawRoute(now);
     // 可安放位置提示
     if (shopSel) {
       const pulse = 0.5 + 0.5 * Math.sin(now * 3.2);
@@ -505,6 +585,7 @@
       draw(A.towerFull(shopSel, res(S), 0).cv, (ghost.x + 0.5) * c, (ghost.y + 0.5) * c - c * TOWER_LIFT, S, G.gold >= shopSel.cost ? 0.8 : 0.4);
     }
 
+    drawGhosts(gt);
     G.shots.forEach(function (s) { drawShot(s, now); });
     G.fx.forEach(function (f) { if (f.k !== 'gust' && f.k !== 'sweep' && f.k !== 'ring') drawFx(f, now); });
     drawParts();
@@ -546,6 +627,23 @@
       const label = boss.name + ' · ' + D.ABILITIES[boss.ability].name;
       ctx.strokeText(label, x + w / 2, y + h / 2 + 1); ctx.fillText(label, x + w / 2, y + h / 2 + 1);
     }
+    if (G.state === 'between') {
+      const g0 = G.map.cells[0], r = c * 0.3, q = Math.max(0, Math.min(1, G.countdown / 12));
+      const x = Math.max(c * 0.6, Math.min(G.W * c - c * 0.6, (g0.x + 0.5) * c)), y = Math.max(c * 0.5, (g0.y + 0.5) * c - c * 0.95);
+      ctx.fillStyle = 'rgba(20,14,10,.85)'; ctx.beginPath(); ctx.arc(x, y, r * 1.22, 0, TAU); ctx.fill();
+      ring(x, y, r, 'rgba(255,233,170,.22)', Math.max(2, c * 0.07));
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#f6d57a'; ctx.lineWidth = Math.max(2, c * 0.07);
+      ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * q); ctx.stroke();
+      ctx.fillStyle = '#fff3d6'; ctx.font = 'bold ' + r * 0.95 + 'px ' + UI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(Math.ceil(G.countdown)), x, y + r * 0.06);
+    }
+    // 唐僧受惊：四周泛红
+    if (monkFlash > 0) {
+      const W = G.W * c, H = G.H * c, vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7);
+      vg.addColorStop(0, 'rgba(200,30,20,0)'); vg.addColorStop(1, 'rgba(200,30,20,' + Math.min(0.55, monkFlash * 1.4) + ')');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    drawBanner();
     if (paused && !bookOpen && !endOpen) {
       ctx.fillStyle = 'rgba(12,9,7,.55)'; ctx.fillRect(0, 0, G.W * c, G.H * c);
       ctx.fillStyle = '#efe6d2'; ctx.font = (c * 1.1) + 'px ' + GLYPH_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -562,9 +660,10 @@
         case 'kill':
           floats.push({ x: e.x, y: e.y - 0.3, text: '+' + e.gold, color: '#f2cc6b', ttl: 0.9, max: 0.9, size: e.boss ? 0.5 : 0.3, big: true });
           snd('kill');
+          if (e.e) ghosts.push({ e: e.e, ttl: e.boss ? 1.1 : 0.42, max: e.boss ? 1.1 : 0.42 });
           burst(e.x, e.y - 0.15, e.boss ? 26 : 7, 'smoke', ['#2a1f33', '#4a3a5a', '#6b5a7a'], e.boss ? 2.4 : 1.1, e.boss ? 0.2 : 0.11, e.boss ? 0.9 : 0.5, 0.3);
           burst(e.x, e.y - 0.2, e.boss ? 14 : 2, 'coin', '#f6cf5a', e.boss ? 3 : 1.6, 0.06, 0.7, 2.2);
-          if (e.boss) { burst(e.x, e.y - 0.2, 16, 'spark', ['#fff6d0', '#f6cf5a'], 3.2, 0.12, 0.8, 0.5); shake = 0.5; toast('妖王伏诛'); }
+          if (e.boss) { burst(e.x, e.y - 0.2, 16, 'spark', ['#fff6d0', '#f6cf5a'], 3.2, 0.12, 0.8, 0.5); shake = 0.6; G.fx.push({ k: 'screen', ttl: 0.5, max: 0.5, c: '#fff6d0' }); G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 3.2, ttl: 0.7, max: 0.7, c: '#f6d57a' }); }
           break;
         case 'shoot': snd('shoot'); break;
         case 'build': snd('build'); burst(e.x, e.y + 0.3, 9, 'smoke', ['#d9cdb6', '#a99a88'], 1.3, 0.09, 0.45, 0); break;
@@ -578,8 +677,8 @@
           const s = document.querySelector('.stat.lives'); s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
           break;
         }
-        case 'wave': snd(e.boss ? 'boss' : 'wave'); toast(e.boss ? '最后一波 · 妖王压阵' : '第' + D.cnNum(e.n) + '波 来袭'); break;
-        case 'boss': toast(e.name + ' 现身', true, 2600); break;
+        case 'wave': snd(e.boss ? 'boss' : 'wave'); if (e.boss) showBanner('last', '最后一波', '妖王压阵，守住唐僧', 1.6); else showBanner('wave', '第' + D.cnNum(e.n) + '波', '', 1.3); break;
+        case 'boss': showBanner('boss', e.name, '神通 · ' + D.ABILITIES[G.info.ability].name + '：' + D.ABILITIES[G.info.ability].desc, 2.8); shake = Math.max(shake, 0.35); break;
         case 'ability': floats.push({ x: e.x, y: e.y - 0.8, text: e.name, color: '#ffd9a0', ttl: 1.3, max: 1.3, size: 0.34, glyph: true }); break;
         case 'split': floats.push({ x: e.x, y: e.y - 0.8, text: '分身化形', color: '#ffd9a0', ttl: 1.3, max: 1.3, size: 0.36, glyph: true }); break;
         case 'cleared': floats.push({ x: G.W / 2, y: G.H / 2, text: '清场赏金 +' + e.gold, color: '#f2cc6b', ttl: 1.4, max: 1.4, size: 0.42, big: true }); break;
@@ -600,8 +699,8 @@
   function paintPics(root) {
     root.querySelectorAll('canvas[data-pic]').forEach(function (cvs) {
       const k = cvs.dataset.pic.split(':'), px = cvs.width;
-      const s = k[0] === 't' ? A.towerFull(D.TOWERS.find(function (t) { return t.id === k[1]; }), px, 0)
-        : k[0] === 'b' ? A.boss(+k[1], px) : k[0] === 'm' ? A.monk(px) : A.foe(k[1], px, 0);
+      const s = k[0] === 't' ? A.towerFull(D.TOWERS.find(function (t) { return t.id === k[1]; }), px, +k[2] || 0)
+        : k[0] === 'b' ? A.boss(+k[1], px) : k[0] === 'm' ? A.monk(px) : k[0] === 'i' ? A.icon(k[1], px) : A.foe(k[1], px, 0);
       cvs.getContext('2d').drawImage(s.cv, 0, 0);
     });
   }
@@ -635,7 +734,7 @@
     if (towerSel) {
       const t = towerSel, U = D.UPGRADE, cd = G.upCost(t, 'dmg'), cr = G.upCost(t, 'rate');
       const dots = function (n) { return '●'.repeat(n) + '○'.repeat(U.max - n); };
-      return '<span class="nm">' + t.def.name + '</span>' +
+      return pic('t:' + t.def.id + ':' + A.tierOf(t), 'opt', 96) + '<span class="nm">' + t.def.name + '</span>' +
         '<span class="nums"><em>伤害</em>' + fmt(G.tDmg(t), 1) + ' <span class="lv d">' + dots(t.dmgLv) + '</span></span>' +
         '<span class="nums"><em>间隔</em>' + fmt(G.tCd(t), 2) + '秒 <span class="lv r">' + dots(t.rateLv) + '</span></span>' +
         '<span class="nums opt"><em>射程</em>' + fmt(G.tRange(t), 1) + '</span>' +
@@ -649,7 +748,7 @@
     }
     if (shopSel) {
       const t = shopSel;
-      return '<span class="nm">' + t.name + '</span><span class="opt">' + t.owner + '</span>' +
+      return pic('t:' + t.id, 'opt', 96) + '<span class="nm">' + t.name + '</span><span class="opt">' + t.owner + '</span>' +
         '<span class="nums"><em>伤害</em>' + t.dmg + '</span><span class="nums"><em>间隔</em>' + t.cd + '秒</span>' +
         '<span class="nums"><em>射程</em>' + t.range + '</span><span class="desc">' + t.desc + '</span>' +
         '<span class="acts opt"><button class="btn" type="button" data-act="cancel">取消（Esc）</button></span>';
@@ -661,6 +760,7 @@
   function syncAll(force) {
     if (!G) return;
     setText('vLives', String(G.lives));
+    const low = G.lives <= 5 && !G.over(); if (cache.low !== low) { cache.low = low; document.querySelector('.stat.lives').classList.toggle('low', low); }
     setText('vGold', String(Math.floor(G.gold)));
     setText('vWave', Math.max(0, G.waveIdx + 1) + '/' + G.waves.length);
     const w = G.waveIdx >= 0 ? G.waves[G.waveIdx] : null;
@@ -705,7 +805,7 @@
     if (towerSel) dk = 't' + towerSel.id + ':' + towerSel.dmgLv + ':' + towerSel.rateLv + ':' + towerSel.mode + ':' + towerSel.kills + ':' + (G.gold >= G.upCost(towerSel, 'dmg')) + (G.gold >= G.upCost(towerSel, 'rate'));
     else if (shopSel) dk = 's' + shopSel.id;
     else dk = 'n' + (G.state === 'prep');
-    if (force || cache.dk !== dk) { cache.dk = dk; $('detail').innerHTML = detailHtml(); }
+    if (force || cache.dk !== dk) { cache.dk = dk; $('detail').innerHTML = detailHtml(); paintPics($('detail')); }
 
     const sp = speed + '×'; if (cache.sp !== sp) { cache.sp = sp; $('btnSpeed').textContent = sp; $('btnSpeed').classList.toggle('on', speed > 1); }
     const pl = paused ? '继续' : '暂停'; if (cache.pl !== pl) { cache.pl = pl; $('btnPause').textContent = pl; $('btnPause').classList.toggle('on', paused); }
@@ -715,14 +815,20 @@
   /* ---------- 难簿（选关） ---------- */
   function unlockedMax() { return store.all ? 81 : Math.min(81, store.unlocked); }
   function renderBook() {
-    const max = unlockedMax();
-    $('grid').innerHTML = D.LEVELS.map(function (lv) {
-      const st = store.stars[lv.no] || 0, locked = lv.no > max;
-      const cls = ['cell', st ? 'done' : '', lv.no % 9 === 0 ? 'nine' : '', locked ? 'locked' : '', lv.no === bookSel ? 'sel' : '', lv.no === store.unlocked && !st ? 'cur' : ''].join(' ');
-      return '<button type="button" role="option" class="' + cls + '" data-lv="' + lv.no + '"' + (locked ? ' disabled' : '') +
-        ' aria-selected="' + (lv.no === bookSel) + '" title="第' + D.cnNum(lv.no) + '难 ' + lv.name + (locked ? '（未解锁）' : '') + '">' +
-        lv.no + '<span class="st">' + '★'.repeat(st) + '</span></button>';
-    }).join('');
+    const max = unlockedMax(), grid = $('grid');
+    if (!grid.firstChild) {
+      grid.innerHTML = D.LEVELS.map(function (lv) {
+        return '<button type="button" role="option" class="cell" data-lv="' + lv.no + '">' + pic('b:' + lv.no, '', 120) + '<b class="n">' + lv.no + '</b><span class="st"></span></button>';
+      }).join('');
+      paintPics(grid);
+    }
+    for (let i = 0; i < grid.children.length; i++) {
+      const lv = D.LEVELS[i], el2 = grid.children[i], st = store.stars[lv.no] || 0, locked = lv.no > max;
+      el2.className = ['cell', st ? 'done' : '', lv.no % 9 === 0 ? 'nine' : '', locked ? 'locked' : '', lv.no === bookSel ? 'sel' : '', lv.no === store.unlocked && !st ? 'cur' : ''].join(' ');
+      el2.disabled = locked; el2.setAttribute('aria-selected', lv.no === bookSel);
+      el2.title = '第' + D.cnNum(lv.no) + '难 ' + lv.name + (locked ? '（未解锁）' : ' · ' + lv.boss);
+      el2.lastChild.textContent = '★'.repeat(st);
+    }
     const lv = D.LEVELS[bookSel - 1], th = D.THEMES[lv.theme], ab = D.ABILITIES[lv.ability];
     const foes = Object.keys(D.ENEMIES).filter(function (k) { return k !== 'boss' && D.ENEMIES[k].from <= lv.no; });
     const st = store.stars[lv.no] || 0;
@@ -771,9 +877,10 @@
     const st = G.stars();
     if (!(store.stars[G.level] >= st)) store.stars[G.level] = st;
     if (G.level >= store.unlocked) store.unlocked = Math.min(81, G.level + 1);
-    save(); snd('win'); endScreen(true);
+    save(); snd('win');
+    const g = G; clearTimeout(endTimer); endTimer = setTimeout(function () { if (G === g) endScreen(true); }, 900);
   }
-  function onLose() { snd('lose'); endScreen(false); }
+  function onLose() { snd('lose'); const g = G; clearTimeout(endTimer); endTimer = setTimeout(function () { if (G === g) endScreen(false); }, 600); }
   function closeEnd() { endOpen = false; $('end').hidden = true; }
 
   /* ---------- 操作 ---------- */
@@ -838,11 +945,11 @@
   $('lvDetail').addEventListener('click', function (ev) {
     if (!ev.target.closest('#btnGo')) return;
     audio(); closeEnd(); closeBook(); startLevel(bookSel);
-    toast('第' + D.cnNum(bookSel) + '难 · ' + G.info.name, false, 2200);
+    showBanner('level', G.info.name, '第' + D.cnNum(bookSel) + '难 · ' + SC.THEMES[G.info.theme].label + ' · 妖王 ' + G.info.boss, 2.4);
   });
   $('chkAll').addEventListener('change', function () { store.all = this.checked; save(); if (bookSel > unlockedMax()) bookSel = unlockedMax(); renderBook(); });
   $('btnRestart').addEventListener('click', function () { audio(); closeEnd(); startLevel(G.level); });
-  $('btnNext').addEventListener('click', function () { audio(); closeEnd(); startLevel(Math.min(81, G.level + 1)); toast('第' + D.cnNum(G.level) + '难 · ' + G.info.name, false, 2200); });
+  $('btnNext').addEventListener('click', function () { audio(); closeEnd(); startLevel(Math.min(81, G.level + 1)); showBanner('level', G.info.name, '第' + D.cnNum(G.level) + '难 · ' + SC.THEMES[G.info.theme].label + ' · 妖王 ' + G.info.boss, 2.4); });
   $('btnEndBook').addEventListener('click', function () { closeEnd(); openBook(Math.min(unlockedMax(), G.state === 'won' ? G.level + 1 : G.level)); });
 
   window.addEventListener('keydown', function (ev) {
@@ -892,6 +999,11 @@
       }
       for (let i = floats.length - 1; i >= 0; i--) { floats[i].ttl -= dt; if (floats[i].ttl <= 0) floats.splice(i, 1); }
       for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.ttl -= dt; if (p.ttl <= 0) { parts.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2; }
+      if (!paused && !bookOpen) {
+        for (let i = ghosts.length - 1; i >= 0; i--) { ghosts[i].ttl -= dt * Math.min(2, speed); if (ghosts[i].ttl <= 0) ghosts.splice(i, 1); }
+        if (banner) { banner.t += dt; if (banner.t >= banner.max) banner = null; }
+      }
+      if (G.over() && !endOpen) for (let i = G.fx.length - 1; i >= 0; i--) { G.fx[i].ttl -= dt; if (G.fx[i].ttl <= 0) G.fx.splice(i, 1); }
       if (ambient && !bookOpen) ambient.step(dt);
       if (shake > 0) shake = Math.max(0, shake - dt * 2);
       if (monkFlash > 0) monkFlash = Math.max(0, monkFlash - dt);
@@ -906,7 +1018,7 @@
   function boot(hot) {
     load();
     if (hot && hot.store) store = Object.assign(store, hot.store);
-    buildShop();
+    buildShop(); paintPics(document.querySelector('.skills'));
     const lv = Math.max(1, Math.min(81, (hot && hot.level) || store.unlocked || 1));
     bookSel = Math.min(lv, unlockedMax());
     startLevel(bookSel);
