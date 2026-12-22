@@ -166,11 +166,22 @@
     }
   };
 
+  /* 洞口轮廓与洞顶石牙单独成形：妖怪出洞时按洞口裁切，石牙再盖在它们身上 */
+  function gateMouth(c) { c.beginPath(); c.moveTo(-0.62, 0.9); c.quadraticCurveTo(-0.7, -0.5, 0, -0.56); c.quadraticCurveTo(0.7, -0.5, 0.62, 0.9); c.closePath(); }
+  function gateTeeth(c) { [-0.36, -0.12, 0.12, 0.36].forEach(function (x, i) { pg(c, [x - 0.1, -0.5 + Math.abs(x) * 0.3, x + 0.1, -0.5 + Math.abs(x) * 0.3, x, -0.16 + (i % 2) * 0.08], '#6b5d54'); }); }
+  /* 妖洞的位置（单位：格）。洞口朝下，thr 是门槛线：脚过了这条线才算出洞 */
+  const GATE = 1.5;
+  function gateGeom(m) {
+    const g0 = m.cells[0], u = GATE / 2.6;
+    const x = Math.max(1.08 * u, Math.min(m.W - 1.08 * u, g0.x + 0.5)), y = Math.max(1.22 * u, g0.y + 0.63);
+    return { x: x, y: y, size: GATE, u: u, thr: y + 0.86 * u };
+  }
   function gate(c) {
     pg(c, [-1.1, 0.9, -1.0, 0.0, -0.62, -0.7, 0.0, -1.0, 0.66, -0.74, 1.02, -0.06, 1.1, 0.9], '#4a3f3a');
     pg(c, [-1.0, 0.0, -0.62, -0.7, 0.0, -1.0, -0.1, -0.5, -0.6, -0.1], '#6b5d54'); pg(c, [0.66, -0.74, 1.02, -0.06, 1.1, 0.9, 0.74, 0.9, 0.7, -0.1], '#352c28');
-    c.beginPath(); c.moveTo(-0.62, 0.9); c.quadraticCurveTo(-0.7, -0.5, 0, -0.56); c.quadraticCurveTo(0.7, -0.5, 0.62, 0.9); c.closePath(); c.fillStyle = '#0e0908'; c.fill();
-    [-0.36, -0.12, 0.12, 0.36].forEach(function (x, i) { pg(c, [x - 0.1, -0.5 + Math.abs(x) * 0.3, x + 0.1, -0.5 + Math.abs(x) * 0.3, x, -0.16 + (i % 2) * 0.08], '#6b5d54'); });
+    const mg = c.createLinearGradient(0, -0.56, 0, 0.9); mg.addColorStop(0, '#070404'); mg.addColorStop(0.7, '#120b09'); mg.addColorStop(1, '#2a1a14');
+    gateMouth(c); c.fillStyle = mg; c.fill();
+    gateTeeth(c);
     el(c, -0.2, 0.2, 0.13, 0.07, '#ff5a3c', 0.3); el(c, 0.2, 0.2, 0.13, 0.07, '#ff5a3c', -0.3); el(c, -0.2, 0.2, 0.04, 0.04, '#fff3a8'); el(c, 0.2, 0.2, 0.04, 0.04, '#fff3a8');
     el(c, 0, -1.0, 0.2, 0.18, '#efe7d2'); rr(c, -0.12, -0.92, 0.24, 0.14, 0.04, '#efe7d2'); el(c, -0.07, -1.02, 0.05, 0.06, A.INK); el(c, 0.07, -1.02, 0.05, 0.06, A.INK);
     ln(c, [-0.9, 0.9, -0.84, 0.66], 0.05, '#55873f'); ln(c, [0.9, 0.9, 0.86, 0.7], 0.05, '#55873f');
@@ -335,9 +346,9 @@
       t.drawImage(s.cv, (b.x + 0.5) * c - px / 2, (b.y + 0.46) * c - px / 2);
     });
     // 妖洞
-    const g0 = m.cells[0], gp = Math.round(c * 1.38), gs = A.sprite('gate', gp, gate, 0.9);
-    const gx = Math.max(gp * 0.48, Math.min(W - gp * 0.48, (g0.x + 0.5) * c)), gy = Math.max(gp * 0.5, Math.min(H - gp * 0.5, (g0.y + 0.36) * c));
-    el(t, gx, gy + c * 0.5, c * 0.46, c * 0.11, 'rgba(0,0,0,.3)');
+    const gg = gateGeom(m), gp = Math.round(c * gg.size), gs = A.sprite('gate', gp, gate, 0.9);
+    const gx = gg.x * c, gy = gg.y * c;
+    el(t, gx, gy + gp * 0.345, gp * 0.4, gp * 0.07, 'rgba(0,0,0,.3)');
     t.drawImage(gs.cv, gx - gp / 2, gy - gp / 2);
     // 四角压暗与左上受光
     const v = t.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
@@ -395,5 +406,5 @@
     ctx.globalAlpha = 1;
   };
 
-  root.TD_SCENE = { buildTerrain: buildTerrain, Ambient: Ambient, THEMES: TH, PROPS: PROPS, gate: gate };
+  root.TD_SCENE = { buildTerrain: buildTerrain, Ambient: Ambient, THEMES: TH, PROPS: PROPS, gate: gate, gateGeom: gateGeom, gateMouth: gateMouth, gateTeeth: gateTeeth };
 })(window);

@@ -44,7 +44,7 @@
       for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; oc.drawImage(sil, Math.cos(an) * ow, Math.sin(an) * ow); }
     }
     oc.drawImage(a, 0, 0);
-    s = { cv: out, size: px, flash: null };
+    s = { cv: out, size: px, flash: null, dark: null };
     cache.set(k, s);
     return s;
   }
@@ -55,6 +55,15 @@
       s.flash = f;
     }
     return s.flash;
+  }
+  /* 压暗的剪影：妖怪还在洞里时盖在身上 */
+  function darkOf(s) {
+    if (!s.dark) {
+      const f = mk(s.size), fc = f.getContext('2d');
+      fc.drawImage(s.cv, 0, 0); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = '#0e0908'; fc.fillRect(0, 0, s.size, s.size);
+      s.dark = f;
+    }
+    return s.dark;
   }
   function clearCache() { cache.clear(); }
 
@@ -674,7 +683,7 @@
   /* ---------- 对外 ---------- */
   function tierOf(t) { const n = (t.dmgLv || 0) + (t.rateLv || 0); return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   const ART = {
-    INK: INK, shade: shade, el: el, pg: pg, ln: ln, rr: rr, arc: arc, star: star, sprite: sprite, flashOf: flashOf, clearCache: clearCache, flame: flame,
+    INK: INK, shade: shade, el: el, pg: pg, ln: ln, rr: rr, arc: arc, star: star, sprite: sprite, flashOf: flashOf, darkOf: darkOf, clearCache: clearCache, flame: flame,
     tierOf: tierOf,
     pedestal: function (px, color, tier) { return sprite('ped' + color + tier, px, function (c) { pedestal(c, color, tier); }); },
     artifact: function (id, px) { return sprite('art' + id, px, function (c) { TOWER_ART[id](c); }); },

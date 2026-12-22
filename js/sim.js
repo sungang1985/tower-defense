@@ -67,10 +67,12 @@
       }
     }
     // 拐角（长轴 m，短轴 c）
-    let corners = [[-1, cs[0]]];
+    // 妖洞洞口一律朝下：横屏时妖洞在第一格路的正上方，妖怪出洞后拐上大路；竖屏时妖洞在顶边，路径总长不变
+    let corners = horiz ? [[0, cs[0] - 1], [0, cs[0]]] : [[-1, cs[0]]];
     for (let i = 0; i < k; i++) { corners.push([ms[i], cs[i]]); corners.push([ms[i], cs[i + 1]]); }
     corners.push([M - 1, cs[k]]);
-    if (rng() < 0.5) corners = corners.map(function (p) { return [M - 1 - p[0], p[1]]; });
+    // 镜像：横屏左右翻，竖屏也左右翻（妖洞始终在上、唐僧在下）
+    if (rng() < 0.5) corners = corners.map(function (p) { return horiz ? [M - 1 - p[0], p[1]] : [p[0], C - 1 - p[1]]; });
     // 路径格
     const cellSet = {}, cells = [];
     for (let i = 0; i < corners.length - 1; i++) {

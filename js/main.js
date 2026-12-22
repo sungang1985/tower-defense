@@ -25,7 +25,7 @@
   let G = null, curLevel = 1, bookSel = 1;
   let speed = 1, paused = false, bookOpen = true, endOpen = false;
   let shopSel = null, towerSel = null, hover = null, pending = null;
-  let cell = 48, dpr = 1, terrain = null;
+  let cell = 48, dpr = 1, terrain = null, gateG = null, caveBusy = false;
   const floats = [], parts = [], ghosts = [];
   let ambient = null, banner = null, endTimer = 0;
   let shake = 0, monkFlash = 0, lastT = 0, acc = 0, toastTimer = 0;
@@ -117,6 +117,8 @@
     const res = cell * dpr;
     if (res !== lastRes) { lastRes = res; A.clearCache(); }
     terrain = SC.buildTerrain(G, cell, dpr);
+    gateG = SC.gateGeom(G.map);
+    gateG.U = Math.round(cell * dpr * gateG.size) / dpr / 2.6;   // 与地貌里那张妖洞贴图逐像素对齐
   }
 
   /* ---------- 绘制 ---------- */
@@ -203,14 +205,52 @@
     if (e.type === 'bat') return A.foe('bat', res(S), Math.floor(gt * 11 + e.id * 0.37) % 2);
     return A.foe(e.type, res(S));
   }
+  /* ---------- 出洞 ----------
+     妖怪在门槛线以内时只画在洞口里：越深越小越暗，走到洞口才现出全身 */
+  function caveFit(S) { return Math.min(1, cell * 0.92 / S); }
+  function gateClip() {
+    const gg = gateG;
+    ctx.save(); ctx.translate(gg.x * cell, gg.y * cell); ctx.scale(gg.U, gg.U); SC.gateMouth(ctx); ctx.restore();
+    ctx.clip();
+  }
+  function drawInCave(e, S, dep, gt, now) {
+    const c = cell, gg = gateG, u = Math.min(1, dep / 1.5), v = 1 - u;
+    if (e._b === undefined) e._b = now;
+    const al = Math.min(1, v / 0.3) * Math.min(1, (now - e._b) / 0.25);
+    if (al <= 0.01) return;
+    const stun = e.stunUntil > gt, ph = stun ? e.id : gt * (3.2 + e.speed * 3.2) + e.id * 1.7;
+    const sc = caveFit(S) * (0.5 + 0.5 * v);
+    const hop = e.type === 'bat' ? c * 0.16 : stun ? 0 : Math.abs(Math.sin(ph)) * c * 0.045;
+    const s = foeSprite(e, S, gt);
+    ctx.save(); gateClip();
+    ctx.translate(gg.x * c, (gg.thr - 0.3 * u) * c - hop * sc); ctx.scale(sc, sc);
+    ctx.globalAlpha = al; ctx.drawImage(e.flash > 0.05 ? A.flashOf(s) : s.cv, -S / 2, -S * 0.904, S, S);
+    ctx.globalAlpha = al * (0.32 + 0.6 * u); ctx.drawImage(A.darkOf(s), -S / 2, -S * 0.904, S, S);
+    ctx.restore(); ctx.globalAlpha = 1;
+    caveBusy = true;
+  }
+  function drawGateFront() {
+    if (!caveBusy) return;
+    const gg = gateG;
+    ctx.save(); ctx.translate(gg.x * cell, gg.y * cell); ctx.scale(gg.U, gg.U); SC.gateTeeth(ctx); ctx.restore();
+  }
+
   function drawEnemy(e, gt, now) {
-    const c = cell, x = e.x * c, r = e.r * c;
+    const c = cell;
+    let x = e.x * c, r = e.r * c, dim = 0, gs = 1;
     if (e._lx !== undefined) { const dx = e.x - e._lx; if (Math.abs(dx) > 1e-4) e._face = dx < 0 ? -1 : 1; }
     e._lx = e.x;
     const stun = e.stunUntil > gt, slow = e.slowUntil > gt, fly = e.type === 'bat';
     const ph = stun ? e.id : gt * (3.2 + e.speed * 3.2) * (slow ? 0.55 : 1) + e.id * 1.7;
-    const S = r * (e.boss ? 3.25 : e.mini ? 2.9 : 2.85) * (e.charging > 0 ? 1.08 : 1);
+    let S = r * (e.boss ? 3.25 : e.mini ? 2.9 : 2.85) * (e.charging > 0 ? 1.08 : 1);
     const gy = e.y * c + r * 0.5;                       // 脚底
+    const dep = e.d < G.map.segs[0].len ? gateG.thr - (e.y + e.r * 0.5) : -9;   // 离门槛还有多深
+    if (dep > 0) { e._in = 1; drawInCave(e, S, dep, gt, now); return; }
+    if (dep > -0.45) { // 刚迈出洞口：身形长开，身上的暗影褪去
+      const w = 1 + dep / 0.45, k = w * w * (3 - 2 * w);
+      gs = 1 - (1 - caveFit(S)) * k; S *= gs; r *= gs; x += (gateG.x * c - x) * k; dim = 0.32 * Math.max(0, 1 + dep / 0.22);
+    }
+    if (e._in) { e._in = 0; burst(gateG.x, gateG.thr + 0.06, e.boss ? 7 : 3, 'smoke', 'rgba(196,180,152,.32)', e.boss ? 1.3 : 0.8, e.boss ? 0.065 : 0.045, 0.45, 0.05); }
     const hop = fly ? c * 0.2 + Math.sin(ph * 0.7) * c * 0.05 : stun ? 0 : Math.abs(Math.sin(ph)) * c * (e.boss ? 0.03 : 0.05);
     const cy = gy - hop - S * 0.404;                   // 贴图中心（脚底在贴图 0.904 处）
     const top = cy - S * 0.44;
@@ -242,6 +282,7 @@
     if (!fly && !stun && e.type !== 'wolf') ctx.rotate(Math.sin(ph) * (e.boss ? 0.035 : 0.07));
     ctx.scale((e._face || 1) * 1, 1 + (stun ? 0 : Math.sin(ph * 2) * 0.025));
     ctx.drawImage(e.flash > 0.05 ? A.flashOf(s) : s.cv, -S / 2, -S * 0.904, S, S);
+    if (dim > 0.01) { ctx.globalAlpha = dim; ctx.drawImage(A.darkOf(s), -S / 2, -S * 0.904, S, S); }
     ctx.restore(); ctx.globalAlpha = 1;
 
     if (e.charging > 0) { // 驾风疾行：身后风痕
@@ -465,10 +506,10 @@
 
   /* 开战前：沿路流动的箭头，标出妖怪行军方向 */
   function drawRoute(now) {
-    const c = cell, len = G.map.len, gap = 1.1, off = (now * 1.5) % gap;
-    for (let d = off + 0.6; d < len - 0.5; d += gap) {
+    const c = cell, len = G.map.len, gap = 1.1, off = (now * 1.5) % gap, d0 = gateG.thr - G.map.pts[0].y + 0.1;   // 箭头从洞口外画起
+    for (let d = d0 + off; d < len - 0.5; d += gap) {
       const a = G.posAt(d), b = G.posAt(d + 0.1), an = Math.atan2(b.y - a.y, b.x - a.x);
-      const fade = Math.min(1, d / 1.2, (len - 0.5 - d) / 1.2);
+      const fade = Math.min(1, (d - d0 + 0.15) / 0.7, (len - 0.5 - d) / 1.2);
       ctx.save(); ctx.translate(a.x * c, a.y * c); ctx.rotate(an); ctx.globalAlpha = 0.65 * fade;
       ln(ctx, [-c * 0.08, -c * 0.12, c * 0.06, 0, -c * 0.08, c * 0.12], c * 0.09, 'rgba(27,18,12,.7)');
       ln(ctx, [-c * 0.08, -c * 0.12, c * 0.06, 0, -c * 0.08, c * 0.12], c * 0.045, '#ffe9a8');
@@ -583,8 +624,10 @@
     for (let i = 0; i < G.towers.length; i++) list.push({ y: G.towers[i].y + 0.3, t: G.towers[i] });
     for (let i = 0; i < G.enemies.length; i++) list.push({ y: G.enemies[i].y + G.enemies[i].r * 0.5, e: G.enemies[i] });
     list.push({ y: end.y + 0.32, m: 1 });
+    list.push({ y: gateG.thr - 0.001, g: 1 });
     list.sort(function (a, b) { return a.y - b.y; });
-    for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.t) drawTower(o.t, gt, now); else if (o.e) drawEnemy(o.e, gt, now); else drawMonk(now); }
+    caveBusy = false;
+    for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.t) drawTower(o.t, gt, now); else if (o.e) drawEnemy(o.e, gt, now); else if (o.g) drawGateFront(); else drawMonk(now); }
     if (ghost) {
       const S = c * TOWER_SIZE;
       draw(A.towerFull(shopSel, res(S), 0).cv, (ghost.x + 0.5) * c, (ghost.y + 0.5) * c - c * TOWER_LIFT, S, G.gold >= shopSel.cost ? 0.8 : 0.4);
@@ -611,7 +654,15 @@
     // 妖王血条：左侧头像 + 名号
     const boss = G.enemies.find(function (e) { return e.boss; });
     if (boss) {
-      const h = Math.max(13, c * 0.27), av = h * 2.4, w = Math.min(G.W * c * 0.66, 520), x = (G.W * c - w) / 2 + av * 0.3, y = c * 0.2 + av * 0.2;
+      const h = Math.max(13, c * 0.27), av = h * 2.4, y = c * 0.2 + av * 0.2;
+      let w = Math.min(G.W * c * 0.66, 520), x = (G.W * c - w) / 2 + av * 0.3;
+      // 妖洞贴着顶边（竖屏）时，血条让到洞旁较宽的一侧，不挡洞口
+      const gl = (gateG.x - gateG.u * 1.15) * c, gr = (gateG.x + gateG.u * 1.15) * c;
+      if (gateG.y - gateG.u * 1.22 < 1.2 && x - av * 0.86 < gr && x + w > gl) {
+        const m = c * 0.2, lw = gl - m, rw = G.W * c - gr - m;
+        w = Math.min(w, Math.max(lw, rw) - av * 0.86 - 6);
+        x = lw > rw ? m + av * 0.86 : G.W * c - m - 4 - w;
+      }
       const q = Math.max(0, boss.hp / boss.maxHp);
       ctx.fillStyle = 'rgba(20,14,10,.88)'; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, w + 8, h + 8, 4); ctx.fill();
       ctx.fillStyle = '#4a120c'; ctx.fillRect(x, y, w, h);
@@ -627,14 +678,19 @@
       ring(ax, ay, av * 0.5, '#dba843', 1.5);
       ctx.save(); ctx.beginPath(); ctx.arc(ax, ay, av * 0.5, 0, TAU); ctx.clip();
       draw(A.boss(G.level, res(av * 1.5)).cv, ax, ay + av * 0.32, av * 1.5); ctx.restore();
-      ctx.font = 'bold ' + Math.max(11, h * 0.88) + 'px ' + UI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let fs = Math.max(11, h * 0.88), label = boss.name + ' · ' + D.ABILITIES[boss.ability].name;
+      ctx.font = 'bold ' + fs + 'px ' + UI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (ctx.measureText(label).width > w - av * 0.4) label = boss.name;
+      const lw2 = ctx.measureText(label).width;
+      if (lw2 > w - av * 0.4) { fs *= (w - av * 0.4) / lw2; ctx.font = 'bold ' + fs + 'px ' + UI_FONT; }
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,14,10,.9)'; ctx.fillStyle = '#ffe9b8';
-      const label = boss.name + ' · ' + D.ABILITIES[boss.ability].name;
       ctx.strokeText(label, x + w / 2, y + h / 2 + 1); ctx.fillText(label, x + w / 2, y + h / 2 + 1);
     }
     if (G.state === 'between') {
-      const g0 = G.map.cells[0], r = c * 0.3, q = Math.max(0, Math.min(1, G.countdown / 12));
-      const x = Math.max(c * 0.6, Math.min(G.W * c - c * 0.6, (g0.x + 0.5) * c)), y = Math.max(c * 0.5, (g0.y + 0.5) * c - c * 0.95);
+      const gg = gateG, r = c * 0.3, q = Math.max(0, Math.min(1, G.countdown / 12));
+      // 倒计时环悬在妖洞上方；洞顶贴边放不下时挪到洞旁
+      const above = gg.y - gg.u * 1.22 - 0.42 >= 0.42, side = gg.x > G.W - 1.7 ? -1 : 1;
+      const x = (above ? gg.x : gg.x + side * (gg.u * 1.08 + 0.42)) * c, y = (above ? gg.y - gg.u * 1.22 - 0.42 : gg.y - gg.u * 0.5) * c;
       ctx.fillStyle = 'rgba(20,14,10,.85)'; ctx.beginPath(); ctx.arc(x, y, r * 1.22, 0, TAU); ctx.fill();
       ring(x, y, r, 'rgba(255,233,170,.22)', Math.max(2, c * 0.07));
       ctx.lineCap = 'round'; ctx.strokeStyle = '#f6d57a'; ctx.lineWidth = Math.max(2, c * 0.07);
