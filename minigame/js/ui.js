@@ -1,4 +1,4 @@
-/* 西游八十一难塔防 · 微信小游戏界面
+/* 九九八十一难塔防（西游八十一难塔防的微信小游戏版）· 界面
    小游戏没有网页元素，状态栏、法宝架、详情条、难簿、结算页全部画在上屏画布上；
    战场由共用的 TD_VIEW 画到一张离屏画布，再整张贴上来 */
 (function (root) {
@@ -8,6 +8,7 @@
   const COL = { ink: '#15110e', panel: '#211a15', panel2: '#2d241d', line: '#4b3d31', text: '#efe6d2', muted: '#a99a88', azurite: '#4b8fb8', malachite: '#58a88e', cinnabar: '#cf4a30', gold: '#dba843' };
   const MODES = { first: '最前', last: '最后', strong: '最强', weak: '最弱' };
   const MODE_ORDER = ['first', 'strong', 'weak', 'last'];
+  const TITLE = '九九八十一难塔防';   // 与微信公众平台登记的小游戏名称一致
   const FONT_FILE = 'fonts/MaShanZheng-subset.ttf';
   let UI_FONT = '"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif';
   let GLYPH_FONT = '"STKaiti","Kaiti SC","KaiTi",serif';
@@ -182,8 +183,8 @@
     hit(L.pad, y, bw, h, function () { openBook(G.level); }, 'book');
     // 关名
     const tx = L.pad + bw + r(10), tw = L.titleR - tx;
-    const w1 = txt('第' + D.cnNum(G.level) + '难', tx, y + h / 2 + 1, r(12), COL.muted);
-    txt(G.info.name, tx + w1 + r(6), y + h / 2, r(22), COL.gold, { glyph: true, maxW: tw - w1 - r(6) });
+    txt(TITLE + ' · 第' + D.cnNum(G.level) + '难', tx, y + h * 0.19, Math.min(r(11), h * 0.34), COL.muted, { maxW: tw });
+    txt(G.info.name, tx, y + h * 0.68, Math.min(r(21), h * 0.64), COL.gold, { glyph: true, maxW: tw });
 
     // 生命、金币、波次
     const hy = L.hudY, hh = L.hudH, bs = hh, g = r(5), bx0 = L.W - L.pad - bs * 3 - g * 2, sw = (bx0 - g - L.pad - g * 2) / 3;
@@ -365,7 +366,7 @@
     const hy = y + p, sealS = r(38);
     box(x + p, hy, sealS, sealS, 4, COL.cinnabar, '#f08a6a', 1);
     txt('西', x + p + sealS / 2, hy + sealS * 0.3, r(15), '#fff3e4', { glyph: true, align: 'center' }); txt('游', x + p + sealS / 2, hy + sealS * 0.72, r(15), '#fff3e4', { glyph: true, align: 'center' });
-    txt('八十一难', x + p + sealS + r(10), hy + r(13), r(26), COL.gold, { glyph: true });
+    txt(TITLE, x + p + sealS + r(10), hy + r(13), r(26), COL.gold, { glyph: true, maxW: w - p * 2 - sealS - r(10) - (G && !G.over() && G.state !== 'prep' ? r(104) : 0) });
     txt('沿路安放法宝，护送唐僧西行。妖王压阵，最后出场。', x + p + sealS + r(10), hy + r(33), r(11), COL.muted, { maxW: w - p * 2 - sealS - r(10) });
     const canClose = G && !G.over() && G.state !== 'prep';
     if (canClose) button('bookClose', x + w - p - r(96), hy - r(2), r(96), r(26), '继续当前关', { size: r(12) }, function () { bookOpen = false; });
@@ -568,7 +569,7 @@
     ENV.onTouchStart(onTouch);
     ENV.onResize(function () { layout(); V.fit(L.cell, Math.min(2.5, L.dpr)); });
     ENV.onShow(function () { lastT = Date.now(); });
-    ENV.share('西游八十一难塔防：安放法宝，护送唐僧西行');
+    ENV.share(TITLE + '：安放法宝，护送唐僧西行');
     lastT = Date.now();
     requestAnimationFrame(frame);
   }
