@@ -1,0 +1,19 @@
+{
+  "description": "西游八十一难塔防 · 微信小游戏",
+  "compileType": "game",
+  "appid": "touristappid",
+  "projectname": "xiyou81-td",
+  "libVersion": "3.0.0",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "urlCheck": false,
+    "newFeature": true
+  },
+  "packOptions": {
+    "ignore": []
+  },
+  "condition": {}
+}

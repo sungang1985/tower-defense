@@ -60,9 +60,27 @@ js/data.js        法宝、妖怪、八十一难数据表
 js/sim.js         对局逻辑（不依赖 DOM）
 js/art.js         造型：法宝、小妖、八十一位妖王、唐僧（全部用代码绘制，无图片素材）
 js/scene.js       地貌：八种主题的地表、路面、障碍物、环境粒子
-js/main.js        画面、操作、音效
+js/view.js        战场绘制：法宝、妖怪、弹道、特效、横幅（只管画布，不碰网页元素）
+js/sfx.js         音效：现场合成，没有音频文件
+js/main.js        网页版界面与操作
+minigame/         微信小游戏版，可直接导入微信开发者工具
 tools/balance.js  自动对局脚本，用来检查难度曲线
+tools/build-minigame.js     把共用模块复制进 minigame/js/
+tools/minigame-smoke.js     小游戏包的无浏览器冒烟检查
+tools/minigame-preview/     在普通浏览器里预览小游戏版
 ```
+
+data / sim / art / scene / sfx / view 六个模块网页版和小游戏版共用，只在 `js/` 下维护一份。
+
+## 微信小游戏版
+
+`minigame/` 是一个完整的微信小游戏工程：同一套关卡、数值与美术，界面改成整屏画布绘制，竖屏游玩。
+
+1. 用微信开发者工具选「小游戏」→「导入」，目录选 `minigame/`。
+2. AppID 换成你自己的小游戏 AppID（或先用测试号）。
+3. 编译即可在模拟器里玩，「预览」扫码上真机。
+
+改过 `js/` 下的共用模块后执行 `node tools/build-minigame.js` 同步过去。更多说明见 [minigame/README.md](minigame/README.md)。
 
 ## 调难度
 

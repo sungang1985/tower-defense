@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>西游八十一难塔防 · 小游戏版预览</title>
+<style>
+  @font-face { font-family: TDGlyph; src: url("../../minigame/fonts/MaShanZheng-subset.ttf"); }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #screen { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; touch-action: none; }
+  /* 冒充微信右上角的胶囊按钮，好看出有没有被界面压住 */
+  #capsule { position: fixed; border: 1px solid rgba(255,255,255,.3); border-radius: 16px; background: rgba(0,0,0,.35); box-sizing: border-box; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="capsule"></div>
+<script src="wx-shim.js"></script>
+<script src="../../minigame/js/env.js"></script>
+<script src="../../minigame/js/data.js"></script>
+<script src="../../minigame/js/sim.js"></script>
+<script src="../../minigame/js/art.js"></script>
+<script src="../../minigame/js/scene.js"></script>
+<script src="../../minigame/js/sfx.js"></script>
+<script src="../../minigame/js/view.js"></script>
+<script src="../../minigame/js/ui.js"></script>
+<script>
+  // 等书法字体就绪再启动，和小游戏里 wx.loadFont 同步返回的效果一致
+  (document.fonts && document.fonts.load ? document.fonts.load('20px TDGlyph', '难') : Promise.resolve()).then(function () { TD_UI.boot(); }, function () { TD_UI.boot(); });
+</script>
+</body>
+</html>
