@@ -1,4 +1,4 @@
-/* 九九八十一难塔防（西游八十一难塔防的微信小游戏版）· 界面
+/* 九九八十一难塔防 · 微信小游戏界面
    小游戏没有网页元素，状态栏、法宝架、详情条、难簿、结算页全部画在上屏画布上；
    战场由共用的 TD_VIEW 画到一张离屏画布，再整张贴上来 */
 (function (root) {
@@ -179,12 +179,13 @@
     // 难簿
     const dn = pressed('book');
     box(L.pad, y, bw, h, h / 2, dn ? '#2a211a' : 'rgba(45,36,29,.9)', '#6d5a45', 1);
-    icon('book', L.pad + r(20), y + h / 2, r(18), COL.text); txt('难簿', L.pad + r(34), y + h / 2 + 0.5, r(14), COL.text);
+    icon('book', L.pad + r(20), y + h / 2, r(18), COL.text); txt('选关', L.pad + r(34), y + h / 2 + 0.5, r(14), COL.text);
     hit(L.pad, y, bw, h, function () { openBook(G.level); }, 'book');
     // 关名
     const tx = L.pad + bw + r(10), tw = L.titleR - tx;
-    txt(TITLE + ' · 第' + D.cnNum(G.level) + '难', tx, y + h * 0.19, Math.min(r(11), h * 0.34), COL.muted, { maxW: tw });
-    txt(G.info.name, tx, y + h * 0.68, Math.min(r(21), h * 0.64), COL.gold, { glyph: true, maxW: tw });
+    // 游戏名放在最显眼处，任何一张截图里都认得出是哪个游戏；关卡名作副题
+    txt(TITLE, tx, y + h * 0.34, Math.min(r(20), h * 0.6), COL.gold, { glyph: true, maxW: tw });
+    txt('第' + D.cnNum(G.level) + '难 · ' + G.info.name, tx, y + h * 0.84, Math.min(r(11), h * 0.34), COL.muted, { maxW: tw });
 
     // 生命、金币、波次
     const hy = L.hudY, hh = L.hudH, bs = hh, g = r(5), bx0 = L.W - L.pad - bs * 3 - g * 2, sw = (bx0 - g - L.pad - g * 2) / 3;
@@ -364,8 +365,10 @@
     box(x + 4, y + 4, w - 8, h - 8, 5, null, 'rgba(219,168,67,.28)', 1);
     // 题头
     const hy = y + p, sealS = r(38);
-    box(x + p, hy, sealS, sealS, 4, COL.cinnabar, '#f08a6a', 1);
-    txt('西', x + p + sealS / 2, hy + sealS * 0.3, r(15), '#fff3e4', { glyph: true, align: 'center' }); txt('游', x + p + sealS / 2, hy + sealS * 0.72, r(15), '#fff3e4', { glyph: true, align: 'center' });
+    // 题头只出现游戏名这一个名字，左边放和小游戏头像一样的唐僧像，不再另写字
+    box(x + p, hy, sealS, sealS, 5, vgrad(hy, hy + sealS, '#3f86ad', '#173746'));
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x + p, hy, sealS, sealS, 5); ctx.clip(); img(A.monk(res(sealS * 1.05)), x + p + sealS / 2, hy + sealS * 0.57, sealS * 1.05); ctx.restore();
+    box(x + p, hy, sealS, sealS, 5, null, COL.gold, 1);
     txt(TITLE, x + p + sealS + r(10), hy + r(13), r(26), COL.gold, { glyph: true, maxW: w - p * 2 - sealS - r(10) - (G && !G.over() && G.state !== 'prep' ? r(104) : 0) });
     txt('沿路安放法宝，护送唐僧西行。妖王压阵，最后出场。', x + p + sealS + r(10), hy + r(33), r(11), COL.muted, { maxW: w - p * 2 - sealS - r(10) });
     const canClose = G && !G.over() && G.state !== 'prep';
@@ -464,7 +467,7 @@
     box(x, y, w, h, 8, vgrad(y, y + h, '#2a2019', '#1c1611'), win ? '#8a6d3b' : '#7a2e22', 1.5);
     box(x + 4, y + 4, w - 8, h - 8, 5, null, win ? 'rgba(219,168,67,.3)' : 'rgba(207,74,48,.35)', 1);
     let cy = y + p;
-    txt('第' + D.cnNum(G.level) + '难 · ' + G.info.name, W / 2, cy + r(8), r(13), COL.muted, { align: 'center' }); cy += r(20);
+    txt(TITLE + ' · 第' + D.cnNum(G.level) + '难 ' + G.info.name, W / 2, cy + r(8), r(13), COL.muted, { align: 'center', maxW: w - p * 2 }); cy += r(20);
     // 徽章：胜利是唐僧，背后金光旋转；失败是妖王
     const ms = r(92), mx = W / 2, my = cy + r(59);
     if (win) {
@@ -504,7 +507,7 @@
     const next = win && !final, n = next ? 3 : 2, g = r(8), bw = (w - p * 2 - g * (n - 1)) / n, bh = r(38); let bx = x + p;
     if (next) { button('next', bx, cy, bw, bh - 2, '下一难', { primary: true, size: r(15) }, function () { startLevel(Math.min(81, G.level + 1)); banner(); }); bx += bw + g; }
     button('again', bx, cy, bw, bh - (next ? 0 : 2), win ? '再战此难' : '重新开始', { primary: !next, size: r(15) }, function () { startLevel(G.level); }); bx += bw + g;
-    button('toBook', bx, cy, bw, bh, '返回难簿', { size: r(15) }, function () { const lv = G.state === 'won' ? G.level + 1 : G.level; endOpen = false; end = null; openBook(lv); });
+    button('toBook', bx, cy, bw, bh, '返回选关', { size: r(15) }, function () { const lv = G.state === 'won' ? G.level + 1 : G.level; endOpen = false; end = null; openBook(lv); });
   }
 
   /* ---------- 触摸 ---------- */
