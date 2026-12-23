@@ -243,8 +243,8 @@
   /* ---------- 整张底图 ---------- */
   function buildTerrain(G, cell, dpr) {
     const th = TH[G.info.theme], m = G.map, c = cell * dpr, W = G.W * c, H = G.H * c;
-    const cvs = document.createElement('canvas'); cvs.width = Math.round(W); cvs.height = Math.round(H);
-    const t = cvs.getContext('2d'), r = SIM.mulberry32(m.seed + 7);
+    const cvs = A.newCanvas(Math.round(W), Math.round(H));
+    const t = A.ctx2d(cvs), r = SIM.mulberry32(m.seed + 7);
     t.lineCap = 'round'; t.lineJoin = 'round';
     t.fillStyle = th.base; t.fillRect(0, 0, W, H);
     // 大色块晕染
@@ -407,4 +407,4 @@
   };
 
   root.TD_SCENE = { buildTerrain: buildTerrain, Ambient: Ambient, THEMES: TH, PROPS: PROPS, gate: gate, gateGeom: gateGeom, gateMouth: gateMouth, gateTeeth: gateTeeth };
-})(window);
+})((typeof GameGlobal !== 'undefined' ? GameGlobal : typeof window !== 'undefined' ? window : globalThis));

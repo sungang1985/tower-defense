@@ -212,4 +212,4 @@
   const DATA = { TOWERS: TOWERS, UPGRADE: UPGRADE, ENEMIES: ENEMIES, ABILITIES: ABILITIES, THEMES: THEMES, LEVELS: LEVELS, cnNum: cnNum };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
   root.TD_DATA = DATA;
-})(typeof window !== 'undefined' ? window : globalThis);
+})((typeof GameGlobal !== 'undefined' ? GameGlobal : typeof window !== 'undefined' ? window : globalThis));

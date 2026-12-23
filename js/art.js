@@ -27,18 +27,37 @@
 
   /* ---------- 贴图缓存 ---------- */
   const cache = new Map();
-  function mk(S) { const cv = document.createElement('canvas'); cv.width = cv.height = S; return cv; }
+  /* 画布由宿主提供：网页用 <canvas>，微信小游戏用 wx.createCanvas() */
+  function newCanvas(w, h) {
+    const env = root.TD_ENV, cv = env && env.createCanvas ? env.createCanvas() : document.createElement('canvas');
+    cv.width = w; cv.height = h === undefined ? w : h; return cv;
+  }
+  /* 个别运行环境缺 ellipse / roundRect，取上下文时补齐 */
+  function ctx2d(cv) {
+    const c = cv.getContext('2d');
+    if (!c.ellipse) c.ellipse = function (x, y, rx, ry, rot, a0, a1, ccw) { this.save(); this.translate(x, y); this.rotate(rot || 0); this.scale(rx, ry); this.arc(0, 0, 1, a0, a1, !!ccw); this.restore(); };
+    if (!c.roundRect) c.roundRect = function (x, y, w, h, r) {
+      r = Math.max(0, Math.min(typeof r === 'number' ? r : 0, w / 2, h / 2));
+      this.moveTo(x + r, y); this.lineTo(x + w - r, y); this.arcTo(x + w, y, x + w, y + r, r); this.lineTo(x + w, y + h - r); this.arcTo(x + w, y + h, x + w - r, y + h, r);
+      this.lineTo(x + r, y + h); this.arcTo(x, y + h, x, y + h - r, r); this.lineTo(x, y + r); this.arcTo(x, y, x + r, y, r); this.closePath();
+    };
+    return c;
+  }
+  function mk(S) { return newCanvas(S, S); }
+  /* 画贴图用的两张草稿画布按尺寸复用，少建原生画布 */
+  const scratch = {}; let depth = 0;   // 贴图里再画贴图时，各层用各自的草稿
+  function tmp(tag, px) { const k = tag + px; let cv = scratch[k]; if (!cv) cv = scratch[k] = mk(px); else cv.width = px; return cv; }
   function sprite(key, px, draw, outline) {
     px = Math.max(8, Math.round(px));
     const k = key + '@' + px;
     let s = cache.get(k);
     if (s) return s;
-    const a = mk(px), ac = a.getContext('2d');
+    const lv = depth++, a = tmp('a' + lv + '_', px), ac = ctx2d(a);
     ac.translate(px / 2, px / 2); ac.scale(px / 2.6, px / 2.6); ac.lineCap = 'round'; ac.lineJoin = 'round';
-    draw(ac);
-    const out = mk(px), oc = out.getContext('2d');
+    try { draw(ac); } finally { depth--; }
+    const out = mk(px), oc = ctx2d(out);
     if (outline !== 0) {
-      const sil = mk(px), sc = sil.getContext('2d');
+      const sil = tmp('s' + lv + '_', px), sc = ctx2d(sil);
       sc.drawImage(a, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = INK; sc.fillRect(0, 0, px, px);
       const ow = Math.max(1, px * 0.02 * (outline || 1));
       for (let i = 0; i < 12; i++) { const an = i / 12 * TAU; oc.drawImage(sil, Math.cos(an) * ow, Math.sin(an) * ow); }
@@ -50,7 +69,7 @@
   }
   function flashOf(s) {
     if (!s.flash) {
-      const f = mk(s.size), fc = f.getContext('2d');
+      const f = mk(s.size), fc = ctx2d(f);
       fc.drawImage(s.cv, 0, 0); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = 'rgba(255,255,255,.72)'; fc.fillRect(0, 0, s.size, s.size);
       s.flash = f;
     }
@@ -59,7 +78,7 @@
   /* 压暗的剪影：妖怪还在洞里时盖在身上 */
   function darkOf(s) {
     if (!s.dark) {
-      const f = mk(s.size), fc = f.getContext('2d');
+      const f = mk(s.size), fc = ctx2d(f);
       fc.drawImage(s.cv, 0, 0); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = '#0e0908'; fc.fillRect(0, 0, s.size, s.size);
       s.dark = f;
     }
@@ -683,7 +702,7 @@
   /* ---------- 对外 ---------- */
   function tierOf(t) { const n = (t.dmgLv || 0) + (t.rateLv || 0); return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
   const ART = {
-    INK: INK, shade: shade, el: el, pg: pg, ln: ln, rr: rr, arc: arc, star: star, sprite: sprite, flashOf: flashOf, darkOf: darkOf, clearCache: clearCache, flame: flame,
+    INK: INK, shade: shade, el: el, pg: pg, ln: ln, rr: rr, arc: arc, star: star, sprite: sprite, newCanvas: newCanvas, ctx2d: ctx2d, flashOf: flashOf, darkOf: darkOf, clearCache: clearCache, flame: flame,
     tierOf: tierOf,
     pedestal: function (px, color, tier) { return sprite('ped' + color + tier, px, function (c) { pedestal(c, color, tier); }); },
     artifact: function (id, px) { return sprite('art' + id, px, function (c) { TOWER_ART[id](c); }); },
@@ -717,4 +736,4 @@
     figure: figure, LOOKS: LOOKS
   };
   root.TD_ART = ART;
-})(window);
+})((typeof GameGlobal !== 'undefined' ? GameGlobal : typeof window !== 'undefined' ? window : globalThis));

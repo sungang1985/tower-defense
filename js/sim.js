@@ -609,4 +609,4 @@
   const SIM = { Game: Game, TUNE: TUNE, hpScale: hpScale, rewardScale: rewardScale, waveCount: waveCount, startGold: startGold, buildMap: buildMap, genWaves: genWaves, mulberry32: mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = SIM;
   root.TD_SIM = SIM;
-})(typeof window !== 'undefined' ? window : globalThis);
+})((typeof GameGlobal !== 'undefined' ? GameGlobal : typeof window !== 'undefined' ? window : globalThis));
